@@ -1,0 +1,83 @@
+# ============================================
+#  機密情報 (絶対にコミットしない)
+# ============================================
+# API キー
+.env
+.env.*
+!.env.example
+*.env.local
+secrets/
+credentials/
+
+# ブラウザプロファイル (cookie・ログイン情報)
+.chatgpt_profile/
+.grok_profile/
+.instagram_profile/
+.chatgpt_tmp/
+.grok_tmp/
+
+# Steel.dev / Browserbase 永続コンテキスト ID + cookie
+.browserbase_state.json
+.steel_state.json
+
+# ============================================
+#  生成物・ローカル状態 (大きい・著作権あり・ユーザー固有)
+# ============================================
+history/
+characters/
+bgm/
+ai_prompt_generator_site/history/
+ai_prompt_generator_site/characters/
+ai_prompt_generator_site/bgm/
+ai_prompt_generator_site/.chatgpt_profile/
+ai_prompt_generator_site/.grok_profile/
+ai_prompt_generator_site/.instagram_profile/
+ai_prompt_generator_site/.chatgpt_tmp/
+ai_prompt_generator_site/.grok_tmp/
+ai_prompt_generator_site/.browserbase_state.json
+ai_prompt_generator_site/.env
+ai_prompt_generator_site/audio_refs.json
+ai_prompt_generator_site/caption_structures.json
+ai_prompt_generator_site/workflows.json
+ai_prompt_generator_site/schedule.json
+ai_prompt_generator_site/batch/log/
+ai_prompt_generator_site/batch/jobs.csv
+
+# ログ
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 旧 UI バックアップ（任意で残してもよいが除外推奨）
+ai_prompt_generator_site/public/index.old.html
+
+# ============================================
+#  依存・ビルド成果物
+# ============================================
+node_modules/
+*.tgz
+.next/
+dist/
+build/
+coverage/
+.cache/
+
+# ============================================
+#  IDE / OS
+# ============================================
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ============================================
+#  Claude Code ローカル設定 (グローバル設定はチームで共有しない)
+# ============================================
+.claude/settings.local.json
+
+# ============================================
+#  テストスクリプト (デバッグ用、コミット任意)
+# ============================================
+ai_prompt_generator_site/test_steel.js

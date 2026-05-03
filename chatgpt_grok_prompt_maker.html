@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGPT画像生成 ＆ Grok動画化 プロンプトメーカー</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #f5f6f8;
+      color: #111;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+    }
+
+    .sub {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: #ddd;
+      color: #111;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #111;
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.06);
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 260px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .preview-box {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .preview-box img {
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #eee;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button.action {
+      border: none;
+      padding: 13px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: #111;
+      color: #fff;
+    }
+
+    .gray {
+      background: #e7e7e7;
+      color: #111;
+    }
+
+    .blue {
+      background: #2962ff;
+      color: #fff;
+    }
+
+    .note {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.7;
+      margin-top: 10px;
+    }
+
+    .mini-note {
+      background: #fff8d8;
+      border: 1px solid #efd56a;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #5a4a00;
+      margin-top: 14px;
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      color: #666;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1c7a1c;
+    }
+
+    .small-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    /* === APIキー設定カード === */
+    .key-card {
+      background: #fff7ec;
+      border: 2px solid #ff9b44;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .key-card h2 {
+      font-size: 17px;
+      margin: 0 0 6px;
+      color: #b34a00;
+    }
+    .key-card .key-warn {
+      font-size: 12px;
+      color: #7a4400;
+      line-height: 1.6;
+      margin: 0 0 12px;
+    }
+    .key-card .key-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 700px) {
+      .key-card .key-grid { grid-template-columns: 1fr; }
+    }
+    .key-card label {
+      font-size: 13px;
+      color: #5a3000;
+    }
+    .key-card input[type="password"],
+    .key-card input[type="text"] {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .key-card .key-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .key-card .key-status {
+      font-size: 13px;
+      font-weight: 700;
+      margin-left: auto;
+    }
+    .key-card .key-status.ok { color: #1c7a1c; }
+    .key-card .key-status.ng { color: #b3261e; }
+    .key-card button.action {
+      padding: 10px 16px;
+      font-size: 13px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #5a3000;
+      margin-top: 6px;
+    }
+
+    /* === 生成結果ブロック === */
+    button.action.danger {
+      background: #ff5a5a;
+      color: #fff;
+    }
+    .result-card {
+      background: #f0f6ff;
+      border: 1px solid #b9d0f5;
+    }
+    .result-img-box,
+    .result-video-box {
+      margin-top: 14px;
+      background: #fff;
+      border-radius: 14px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #e3eaf5;
+    }
+    .result-img-box img {
+      max-width: 100%;
+      max-height: 520px;
+      display: block;
+    }
+    .result-video-box video {
+      max-width: 100%;
+      max-height: 520px;
+      display: block;
+    }
+    .progress-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #1f4480;
+      font-weight: 700;
+      min-height: 1.4em;
+    }
+    .progress-text.ok { color: #1c7a1c; }
+    .progress-text.ng { color: #b3261e; }
+    .progress-text.busy { color: #1f4480; }
+    .button-link.dl {
+      background: #2962ff;
+      color: #fff;
+      text-decoration: none;
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .button-link.dl.disabled {
+      pointer-events: none;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ChatGPT画像生成 ＆ Grok動画化 プロンプトメーカー</h1>
+    <p class="sub">
+      参考画像をアップロードし、日本語プルダウンで条件を選ぶだけで、
+      <strong>ChatGPT用の画像生成プロンプト</strong>と、
+      <strong>Grok用の動画化プロンプト</strong>を自動で作成します。
+    </p>
+
+    <!-- ===== APIキー設定 ===== -->
+    <div class="key-card">
+      <h2>🔑 APIキー設定（このブラウザにだけ保存されます）</h2>
+      <p class="key-warn">
+        入力したキーは <strong>このMacのこのブラウザの localStorage</strong> にだけ保存され、HTMLファイルには書き込まれません。
+        このページを誰かに渡したり公開しても鍵は漏れません。<br />
+        ただし <strong>このページを公開Webサーバには絶対に置かないでください</strong>（ブラウザから直接APIを叩く構造のため）。
+      </p>
+      <div class="key-grid">
+        <div>
+          <label for="openaiKeyInput">OpenAI APIキー（画像生成用）</label>
+          <input type="password" id="openaiKeyInput" placeholder="sk-... を貼る" autocomplete="off" />
+        </div>
+        <div>
+          <label for="xaiKeyInput">xAI APIキー（Grok動画用）</label>
+          <input type="password" id="xaiKeyInput" placeholder="xai-... を貼る" autocomplete="off" />
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label style="font-weight:400; margin:0;">
+          <input type="checkbox" id="showKeyToggle" /> キーを表示
+        </label>
+      </div>
+      <div class="key-row">
+        <button class="action primary" onclick="saveKeys()">保存</button>
+        <button class="action gray" onclick="clearKeys()">削除</button>
+        <span id="keyStatus" class="key-status">未保存</span>
+      </div>
+      <div class="key-row">
+        <button class="action blue" onclick="openChatgptSetup()">🤖 ChatGPT初回ログイン用ブラウザを開く</button>
+        <span id="chatgptSetupStatus" class="key-status" style="font-weight:400;">画像生成は ChatGPT(Plus) を自動操作する方式に変更されました（サーバ起動必要）</span>
+      </div>
+      <div class="key-row">
+        <button class="action blue" onclick="openGrokSetup()">🤖 Grok初回ログイン用ブラウザを開く</button>
+        <span id="grokSetupStatus" class="key-status" style="font-weight:400;">動画生成は Grok(SuperGrok) を自動操作する方式に変更されました（サーバ起動必要）</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-image">画像生成（ChatGPT用）</button>
+      <button class="tab-btn" data-tab="tab-video">動画化（Grok用）</button>
+    </div>
+
+    <!-- ChatGPT Image Tab -->
+    <div id="tab-image" class="tab-panel active">
+      <div class="card">
+        <h2>① 参考画像アップロード</h2>
+        <label for="imageRefUpload">参考画像</label>
+        <input type="file" id="imageRefUpload" accept="image/*" />
+        <div class="preview-box" id="imageRefPreviewBox">
+          <img id="imageRefPreview" alt="参考画像プレビュー" />
+        </div>
+        <p class="note">アップロードした画像はこのページ内でプレビュー表示するだけです。自動送信はされません。</p>
+      </div>
+
+      <div class="card">
+        <h2>② ChatGPT用の条件を選ぶ</h2>
+
+        <div class="grid-3">
+          <div>
+            <label for="imgSituation">シチュエーション</label>
+            <select id="imgSituation">
+              <option value="生活感のある日本の女性の部屋">生活感のある女性の部屋</option>
+              <option value="昼間のコンビニ前">昼間のコンビニ前</option>
+              <option value="夜のコンビニ前">夜のコンビニ前</option>
+              <option value="車の運転席">車の運転席</option>
+              <option value="洗面台の前">洗面台の前</option>
+              <option value="ゲームセンター">ゲームセンター</option>
+              <option value="工事現場">工事現場</option>
+              <option value="ドン・キホーテの前">ドン・キホーテ前</option>
+              <option value="病院内のベンチ付近">病院のベンチ</option>
+              <option value="駅のホーム">駅のホーム</option>
+              <option value="カラオケルーム">カラオケルーム</option>
+              <option value="駐車場">駐車場</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgPose">ポーズ</label>
+            <select id="imgPose">
+              <option value="自然に立って写っている">自然に立つ</option>
+              <option value="中腰で写っている">中腰</option>
+              <option value="椅子やベンチに座って写っている">座っている</option>
+              <option value="足を組んで座っている">足を組む</option>
+              <option value="片手を上げて写っている">片手を上げる</option>
+              <option value="両手でピースして写っている">両手でピース</option>
+              <option value="片手でピースして写っている">片手でピース</option>
+              <option value="スマホを持って自撮りしている">自撮り</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgMotion">動き</label>
+            <select id="imgMotion">
+              <option value="何気ない一瞬を撮られたような自然な動き">何気ない一瞬</option>
+              <option value="歩いている途中のような自然な動き">歩いている途中</option>
+              <option value="少し振り向いた瞬間">振り向いた瞬間</option>
+              <option value="スマホを構えた瞬間">スマホを構える</option>
+              <option value="少し笑いながらポーズを取っている">少し笑いながら</option>
+              <option value="止まってポーズを取っている自然な動き">軽くポーズ</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgExpression">表情</label>
+            <select id="imgExpression">
+              <option value="自然体で少し笑っている表情">自然な笑顔</option>
+              <option value="無表情に近い自然な表情">無表情気味</option>
+              <option value="少し照れたような表情">少し照れる</option>
+              <option value="楽しそうに笑っている表情">楽しそうな笑顔</option>
+              <option value="カメラ目線の自然な表情">カメラ目線</option>
+              <option value="舌を少し出した表情">ベロを少し出す</option>
+              <option value="舌を出している表情">ベロを出す</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgClothing">服装</label>
+            <select id="imgClothing">
+              <option value="アップロード画像の人物の服装を自然に引き継ぐ">元画像の服装を維持</option>
+              <option value="黒のタイトなニット">黒のタイトなニット</option>
+              <option value="白のTシャツ">白のTシャツ</option>
+              <option value="グレーのスウェット">グレーのスウェット</option>
+              <option value="黒のタンクトップ">黒のタンクトップ</option>
+              <option value="ラフな部屋着">ラフな部屋着</option>
+              <option value="カジュアルな私服">カジュアルな私服</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgCamera">カメラアングル</label>
+            <select id="imgCamera">
+              <option value="スマホで撮った近距離セルフィー視点">近距離セルフィー</option>
+              <option value="第三者が近距離から撮影した他撮り風">他撮り風</option>
+              <option value="少しローアングル気味の自然な構図">少しローアングル</option>
+              <option value="目線の高さから撮影した自然な構図">目線の高さ</option>
+              <option value="少し手ブレのあるスマホ写真風">手ブレありスマホ写真風</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgDistance">カメラ距離</label>
+            <select id="imgDistance">
+              <option value="被写体から約10cmほどのかなり近距離">10cmくらいの超近距離</option>
+              <option value="被写体から約15cmほどの近距離">15cmくらいの近距離</option>
+              <option value="被写体から約30cmほどの距離">30cmくらい</option>
+              <option value="上半身がしっかり入る距離">上半身が入る距離</option>
+              <option value="全身が入るやや引いた距離">全身が入る距離</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgLighting">ライティング</label>
+            <select id="imgLighting">
+              <option value="自然なスマホ写真らしい光">自然なスマホ写真の光</option>
+              <option value="昼間の明るい自然光">昼の自然光</option>
+              <option value="やや暗めで生活感のある光">暗めで生活感</option>
+              <option value="室内の柔らかな照明">室内の柔らかな照明</option>
+              <option value="夜らしい少し暗めの照明">夜の少し暗めの光</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgStyle">仕上がり</label>
+            <select id="imgStyle">
+              <option value="実写と見分けがつかないほどフォトリアルで、スマホで撮ったような自然な質感にする">実写・スマホ写真風</option>
+              <option value="少し手ブレとノイズがある未加工感のあるスマホ写真風にする">未加工感あり</option>
+              <option value="生活感があり、作り込みすぎていない自然なスマホ写真風にする">生活感あり</option>
+              <option value="明るく自然で清潔感のあるリアルな写真にする">明るく自然</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgRatio">画像サイズ</label>
+            <select id="imgRatio">
+              <option value="縦長9:16">縦長 9:16</option>
+              <option value="縦長4:5">縦長 4:5</option>
+              <option value="正方形1:1">正方形 1:1</option>
+              <option value="横長16:9">横長 16:9</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgFocus">重視したい点</label>
+            <select id="imgFocus">
+              <option value="顔立ち・髪型・体型・雰囲気を自然に維持することを最優先にする">人物再現重視</option>
+              <option value="シチュエーションの自然さを重視する">背景の自然さ重視</option>
+              <option value="スマホで撮ったようなリアル感を重視する">スマホ感重視</option>
+              <option value="何気ない一瞬のリアルさを重視する">何気ない瞬間重視</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgUseType">用途</label>
+            <select id="imgUseType">
+              <option value="画像編集として使うため、アップロード画像の人物を参考にして再生成する">画像編集用</option>
+              <option value="参考画像を元にした新規生成として使う">新規生成用</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="imgExtra">追加条件</label>
+          <input type="text" id="imgExtra" placeholder="例：日本っぽい背景にする、加工感を減らす、可愛くしすぎない、背景は自然に" />
+        </div>
+
+        <div class="btn-row">
+          <button class="action primary" onclick="generateImagePrompt()">ChatGPT用プロンプト生成</button>
+          <button class="action blue" onclick="copyText('imageOutput')">コピー</button>
+          <button class="action gray" onclick="downloadText('imageOutput','chatgpt_image_prompt.txt')">テキスト保存</button>
+          <button class="action gray" onclick="resetImageForm()">リセット</button>
+        </div>
+
+        <div id="imageStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>③ ChatGPT用プロンプト</h2>
+        <textarea id="imageOutput" placeholder="ここにChatGPT用の画像生成プロンプトが表示されます"></textarea>
+        <div class="mini-note">
+          上の「ChatGPT用プロンプト生成」でテキストを作ったら、そのままコピーして ChatGPT に貼って使えます。
+          下の「OpenAI APIで実際に画像を生成する」を押せば、APIキーで直接生成も可能です。
+        </div>
+      </div>
+
+      <!-- 実画像生成 -->
+      <div class="card result-card">
+        <h2>④ ChatGPTで画像を生成する</h2>
+
+        <div class="btn-row">
+          <button class="action danger" onclick="runImageGeneration()">画像を生成する</button>
+          <button class="action gray" id="sendToVideoBtn" onclick="sendImageToVideoTab()" disabled>この画像を動画タブへ送る</button>
+          <a id="imgDownloadLink" class="button-link dl disabled" download="generated.png">画像を保存</a>
+        </div>
+
+        <div id="imgApiProgress" class="progress-text"></div>
+
+        <div class="result-img-box">
+          <img id="imgApiResult" alt="生成画像がここに表示されます" />
+        </div>
+
+        <p class="note">
+          ※ サーバ側 Playwright が <strong>専用ブラウザの ChatGPT(Plus)</strong> を自動操作して画像を生成します。<br />
+          ※ 参考画像（①）があれば添付付き、無ければテキストのみ送信します。<br />
+          ※ プロンプトは上の③テキストエリアの内容を使います。<br />
+          ※ 完了まで <strong>1〜3分</strong>。専用ブラウザは閉じないでください。
+        </p>
+      </div>
+    </div>
+
+    <!-- Grok Video Tab -->
+    <div id="tab-video" class="tab-panel">
+      <div class="card">
+        <h2>① 完成画像アップロード（Grokで動かす元画像）</h2>
+        <label for="videoRefUpload">完成画像</label>
+        <input type="file" id="videoRefUpload" accept="image/*" />
+        <div class="preview-box" id="videoRefPreviewBox">
+          <img id="videoRefPreview" alt="完成画像プレビュー" />
+        </div>
+        <p class="note">ここには、ChatGPTで作った完成画像を入れる想定です。</p>
+      </div>
+
+      <div class="card">
+        <h2>② Grok用の動画条件を選ぶ</h2>
+
+        <div class="grid-3">
+          <div>
+            <label for="videoAction">動き</label>
+            <select id="videoAction">
+              <option value="軽く手を振る">軽く手を振る</option>
+              <option value="ピースする">ピースする</option>
+              <option value="顔を少し傾ける">顔を少し傾ける</option>
+              <option value="自然に笑う">自然に笑う</option>
+              <option value="舌を少し出す">ベロを少し出す</option>
+              <option value="少し前に身を乗り出す">少し前に動く</option>
+              <option value="自然に立ったまま少し揺れる">軽く揺れる</option>
+              <option value="スマホを少し動かすような仕草をする">スマホを動かす仕草</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoExpression">表情変化</label>
+            <select id="videoExpression">
+              <option value="自然なまばたきと軽い笑顔の変化">自然な笑顔</option>
+              <option value="無表情から少し笑顔になる変化">無表情から微笑む</option>
+              <option value="カメラ目線を保ちながら自然な表情変化">カメラ目線で自然変化</option>
+              <option value="少し照れたような表情変化">少し照れる</option>
+              <option value="自然な表情のまま変化を最小限にする">表情変化少なめ</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoHair">髪の動き</label>
+            <select id="videoHair">
+              <option value="髪が自然に少し揺れる">少し揺れる</option>
+              <option value="髪の動きは最小限にする">ほぼ動かさない</option>
+              <option value="毛先だけが自然に揺れる">毛先だけ揺れる</option>
+              <option value="顔まわりの髪がわずかに揺れる">顔まわりだけ揺れる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoCloth">服の動き</label>
+            <select id="videoCloth">
+              <option value="服が自然にわずかに揺れる">少し揺れる</option>
+              <option value="服の動きは最小限にする">ほぼ動かさない</option>
+              <option value="体の動きに合わせて自然に少しだけ動く">体の動きに合わせる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoCamera">カメラ動き</label>
+            <select id="videoCamera">
+              <option value="カメラは固定に近いが、スマホで撮影したような自然な微細な揺れを入れる">固定＋微揺れ</option>
+              <option value="少し手ブレ感のあるスマホ動画風にする">手ブレ風</option>
+              <option value="軽く寄るようなカメラの動き">少し寄る</option>
+              <option value="軽く引くようなカメラの動き">少し引く</option>
+              <option value="横に少し揺れる自然な動き">横に少し揺れる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoMood">雰囲気</label>
+            <select id="videoMood">
+              <option value="作り込みすぎない、何気ない一瞬の自然なスマホ動画風">何気ない一瞬</option>
+              <option value="リアル重視の自然なセルフィー動画風">セルフィー動画風</option>
+              <option value="生活感のある自然な短尺動画風">生活感あり</option>
+              <option value="スマホで撮ったような未加工感のある動画風">未加工感あり</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoLength">動画の長さ</label>
+            <select id="videoLength">
+              <option value="約3秒">約3秒</option>
+              <option value="約4秒">約4秒</option>
+              <option value="約5秒">約5秒</option>
+              <option value="約6秒">約6秒</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoSpeed">動きの強さ</label>
+            <select id="videoSpeed">
+              <option value="動きは控えめで自然にする">控えめ</option>
+              <option value="適度に分かる程度の自然な動きにする">標準</option>
+              <option value="少し分かりやすめに動かすが不自然にはしない">やや強め</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoRealism">リアルさ</label>
+            <select id="videoRealism">
+              <option value="実写感を最優先し、不自然な顔の崩れや手の破綻を避ける">実写感最優先</option>
+              <option value="自然な人間らしさを重視する">自然さ重視</option>
+              <option value="スマホで撮った本物の短い動画のように見せる">スマホ動画感重視</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoLook">視線</label>
+            <select id="videoLook">
+              <option value="カメラ目線を自然に維持する">カメラ目線</option>
+              <option value="少し目線を外して自然に戻す">少し目線を外す</option>
+              <option value="自然にカメラを見る">自然にカメラを見る</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoShake">ブレ感</label>
+            <select id="videoShake">
+              <option value="軽いスマホの手ブレ感を入れる">軽い手ブレ</option>
+              <option value="手ブレは控えめにする">手ブレ控えめ</option>
+              <option value="ほぼブレなしで安定させる">ほぼブレなし</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoUseType">生成イメージ</label>
+            <select id="videoUseType">
+              <option value="1枚の画像を自然に短く動かしたような動画にする">画像を自然に動かす</option>
+              <option value="実在するスマホ短尺動画のように見える仕上がりにする">実写短尺動画風</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="videoExtra">追加条件</label>
+          <input type="text" id="videoExtra" placeholder="例：顔は崩さない、手は自然に、背景は大きく動かさない、まばたきは控えめに" />
+        </div>
+
+        <div class="btn-row">
+          <button class="action primary" onclick="generateVideoPrompt()">Grok用プロンプト生成</button>
+          <button class="action blue" onclick="copyText('videoOutput')">コピー</button>
+          <button class="action gray" onclick="downloadText('videoOutput','grok_video_prompt.txt')">テキスト保存</button>
+          <button class="action gray" onclick="resetVideoForm()">リセット</button>
+        </div>
+
+        <div id="videoStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>③ Grok用プロンプト</h2>
+        <textarea id="videoOutput" placeholder="ここにGrok用の動画化プロンプトが表示されます"></textarea>
+        <div class="mini-note">
+          上の「Grok用プロンプト生成」でテキストを作ったら、Grok のチャットに貼って使えます。
+          下の「動画を生成する」を押せば、専用ブラウザの Grok を自動操作して動画化します。
+        </div>
+      </div>
+
+      <!-- 実動画生成 -->
+      <div class="card result-card">
+        <h2>④ Grokで動画を生成する</h2>
+
+        <div class="btn-row">
+          <button class="action danger" onclick="runVideoGeneration()">動画を生成する</button>
+          <a id="videoDownloadLink" class="button-link dl disabled" target="_blank" rel="noopener">動画を保存</a>
+        </div>
+
+        <div id="videoApiProgress" class="progress-text"></div>
+
+        <div class="result-video-box">
+          <video id="videoApiResult" controls playsinline></video>
+        </div>
+
+        <p class="note">
+          ※ サーバ側 Playwright が <strong>専用ブラウザの Grok(SuperGrok)</strong> を自動操作して動画化します。<br />
+          ※ 上の①にアップロードした完成画像を image-to-video で送信します。<br />
+          ※ プロンプトは上の③テキストエリアの内容を使います。<br />
+          ※ 完了まで <strong>2〜6分</strong>。専用ブラウザは閉じないでください。
+        </p>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      ※ このHTMLは「プロンプト生成サイト」です。  
+      ChatGPTやGrokへの自動連携はしていません。必要なら次に
+      <strong>「ChatGPT送信用UI」「履歴保存」「プリセット保存」「Xserver向け強化版」</strong>
+      も作れます。
+    </p>
+  </div>
+
+  <script>
+    // Tabs
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+
+        tabButtons.forEach(b => b.classList.remove("active"));
+        tabPanels.forEach(p => p.classList.remove("active"));
+
+        btn.classList.add("active");
+        document.getElementById(target).classList.add("active");
+      });
+    });
+
+    // Image preview helper
+    function setupImagePreview(inputId, previewBoxId, previewImgId) {
+      const input = document.getElementById(inputId);
+      const previewBox = document.getElementById(previewBoxId);
+      const previewImg = document.getElementById(previewImgId);
+
+      input.addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) {
+          previewBox.style.display = "none";
+          previewImg.src = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          previewBox.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    setupImagePreview("imageRefUpload", "imageRefPreviewBox", "imageRefPreview");
+    setupImagePreview("videoRefUpload", "videoRefPreviewBox", "videoRefPreview");
+
+    function val(id) {
+      return document.getElementById(id).value;
+    }
+
+    function setStatus(id, text) {
+      document.getElementById(id).textContent = text;
+      setTimeout(() => {
+        document.getElementById(id).textContent = "";
+      }, 2500);
+    }
+
+    function generateImagePrompt() {
+      const situation = val("imgSituation");
+      const pose = val("imgPose");
+      const motion = val("imgMotion");
+      const expression = val("imgExpression");
+      const clothing = val("imgClothing");
+      const camera = val("imgCamera");
+      const distance = val("imgDistance");
+      const lighting = val("imgLighting");
+      const style = val("imgStyle");
+      const ratio = val("imgRatio");
+      const focus = val("imgFocus");
+      const useType = val("imgUseType");
+      const extra = val("imgExtra").trim();
+
+      const prompt = `アップロード画像の人物を参考にして、人物の顔立ち・髪型・体型・全体の雰囲気をできるだけ自然に保ちながら再現してください。
+
+【用途】
+${useType}
+
+【シチュエーション】
+${situation}
+
+【ポーズ】
+${pose}
+
+【動き】
+${motion}
+
+【表情】
+${expression}
+
+【服装】
+${clothing}
+
+【カメラアングル】
+${camera}
+
+【カメラ距離】
+${distance}
+
+【ライティング】
+${lighting}
+
+【画像サイズ】
+${ratio}
+
+【仕上がり】
+${style}
+
+【重視する点】
+${focus}
+
+【重要条件】
+・アップロード画像の人物の印象を自然に維持する
+・顔、髪型、体型、雰囲気を大きく変えすぎない
+・背景は選択したシチュエーションに自然に合うようにする
+・光の当たり方と影を自然に合わせる
+・スマホで撮ったような自然なリアル感を出す
+・作り込みすぎず、何気ない一瞬のような写真にする
+・手や指や顔の崩れを避ける
+・不自然なAI感、過剰な美肌、プラスチックのような肌感を避ける
+・実写と見分けがつかないレベルのフォトリアルな質感にする
+
+【追加条件】
+${extra || "特になし"}
+
+【ネガティブ要素】
+アニメ風、イラスト風、3DCG感、過度な加工、顔の崩れ、手の破綻、指の本数ミス、不自然な歯、不自然な目、不自然な影、背景の違和感、極端なポーズ、過剰な美肌、人工的すぎる質感、低画質、ぼやけすぎ`;
+
+      document.getElementById("imageOutput").value = prompt;
+      setStatus("imageStatus", "ChatGPT用プロンプトを生成しました");
+    }
+
+    function generateVideoPrompt() {
+      const action = val("videoAction");
+      const expression = val("videoExpression");
+      const hair = val("videoHair");
+      const cloth = val("videoCloth");
+      const camera = val("videoCamera");
+      const mood = val("videoMood");
+      const length = val("videoLength");
+      const speed = val("videoSpeed");
+      const realism = val("videoRealism");
+      const look = val("videoLook");
+      const shake = val("videoShake");
+      const useType = val("videoUseType");
+      const extra = val("videoExtra").trim();
+
+      const prompt = `この画像を元に、人物が自然に少し動くリアルな短い動画を作成してください。
+
+【生成イメージ】
+${useType}
+
+【動画の長さ】
+${length}
+
+【人物の動き】
+${action}
+
+【表情変化】
+${expression}
+
+【視線】
+${look}
+
+【髪の動き】
+${hair}
+
+【服の動き】
+${cloth}
+
+【カメラ動き】
+${camera}
+
+【ブレ感】
+${shake}
+
+【動きの強さ】
+${speed}
+
+【雰囲気】
+${mood}
+
+【リアルさ】
+${realism}
+
+【重要条件】
+・元画像の人物の顔立ち、髪型、体型、服装、雰囲気を自然に維持する
+・動きは短く自然にし、不自然に大きく動かしすぎない
+・スマホで撮影したようなリアルな短尺動画の質感にする
+・顔の崩れ、手の破綻、背景の不自然な変形を避ける
+・まばたき、表情変化、髪や服の揺れは控えめで自然にする
+・背景は大きく変形させず、元画像の雰囲気を保つ
+・作り込みすぎず、何気ない一瞬の動画のように見せる
+・実写感を最優先する
+
+【追加条件】
+${extra || "特になし"}
+
+【避けたいこと】
+顔の崩れ、不自然な手の動き、不自然な口の動き、過剰な揺れ、背景の歪み、アニメ風、CG風、強すぎる表情変化、不自然なカメラワーク`;
+
+      document.getElementById("videoOutput").value = prompt;
+      setStatus("videoStatus", "Grok用プロンプトを生成しました");
+    }
+
+    function copyText(targetId) {
+      const area = document.getElementById(targetId);
+      if (!area.value.trim()) {
+        alert("先にプロンプトを生成してください。");
+        return;
+      }
+
+      area.select();
+      area.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      alert("コピーしました。");
+    }
+
+    function downloadText(targetId, filename) {
+      const text = document.getElementById(targetId).value;
+      if (!text.trim()) {
+        alert("先にプロンプトを生成してください。");
+        return;
+      }
+
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function resetImageForm() {
+      document.getElementById("imageRefUpload").value = "";
+      document.getElementById("imageRefPreview").src = "";
+      document.getElementById("imageRefPreviewBox").style.display = "none";
+      document.getElementById("imgExtra").value = "";
+      document.getElementById("imageOutput").value = "";
+      setStatus("imageStatus", "画像生成タブをリセットしました");
+    }
+
+    function resetVideoForm() {
+      document.getElementById("videoRefUpload").value = "";
+      document.getElementById("videoRefPreview").src = "";
+      document.getElementById("videoRefPreviewBox").style.display = "none";
+      document.getElementById("videoExtra").value = "";
+      document.getElementById("videoOutput").value = "";
+      setStatus("videoStatus", "動画化タブをリセットしました");
+    }
+
+    /* =====================================================
+       APIキー管理（localStorage）
+       ===================================================== */
+    const KEY_OPENAI = "promptmaker.openaiKey";
+    const KEY_XAI = "promptmaker.xaiKey";
+
+    function loadKeys() {
+      const o = localStorage.getItem(KEY_OPENAI) || "";
+      const x = localStorage.getItem(KEY_XAI) || "";
+      document.getElementById("openaiKeyInput").value = o;
+      document.getElementById("xaiKeyInput").value = x;
+      updateKeyStatus();
+    }
+
+    function saveKeys() {
+      const o = document.getElementById("openaiKeyInput").value.trim();
+      const x = document.getElementById("xaiKeyInput").value.trim();
+      if (o) localStorage.setItem(KEY_OPENAI, o); else localStorage.removeItem(KEY_OPENAI);
+      if (x) localStorage.setItem(KEY_XAI, x); else localStorage.removeItem(KEY_XAI);
+      updateKeyStatus();
+      flashKeyStatus("✅ 保存しました", "ok");
+    }
+
+    function clearKeys() {
+      if (!confirm("保存中のAPIキーを削除しますか？")) return;
+      localStorage.removeItem(KEY_OPENAI);
+      localStorage.removeItem(KEY_XAI);
+      document.getElementById("openaiKeyInput").value = "";
+      document.getElementById("xaiKeyInput").value = "";
+      updateKeyStatus();
+      flashKeyStatus("削除しました", "ng");
+    }
+
+    function updateKeyStatus() {
+      const o = !!localStorage.getItem(KEY_OPENAI);
+      const x = !!localStorage.getItem(KEY_XAI);
+      const el = document.getElementById("keyStatus");
+      const parts = [];
+      parts.push(o ? "OpenAI ✅" : "OpenAI ⚠️未保存");
+      parts.push(x ? "xAI ✅" : "xAI ⚠️未保存");
+      el.textContent = parts.join("  /  ");
+      el.className = "key-status " + (o || x ? "ok" : "ng");
+    }
+
+    function flashKeyStatus(text, kind) {
+      const el = document.getElementById("keyStatus");
+      const prev = el.textContent;
+      const prevClass = el.className;
+      el.textContent = text;
+      el.className = "key-status " + (kind || "");
+      setTimeout(() => { el.textContent = prev; el.className = prevClass; updateKeyStatus(); }, 1800);
+    }
+
+    function getOpenAIKey() { return localStorage.getItem(KEY_OPENAI) || ""; }
+    function getXAIKey() { return localStorage.getItem(KEY_XAI) || ""; }
+
+    /* show/hide toggle */
+    document.addEventListener("DOMContentLoaded", () => {
+      loadKeys();
+      const toggle = document.getElementById("showKeyToggle");
+      toggle.addEventListener("change", () => {
+        const t = toggle.checked ? "text" : "password";
+        document.getElementById("openaiKeyInput").type = t;
+        document.getElementById("xaiKeyInput").type = t;
+      });
+    });
+
+    /* =====================================================
+       共通ユーティリティ
+       ===================================================== */
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = (e) => resolve(e.target.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function setProgress(id, text, kind) {
+      const el = document.getElementById(id);
+      el.textContent = text || "";
+      el.className = "progress-text" + (kind ? " " + kind : "");
+    }
+
+    /* =====================================================
+       ChatGPT 自動化（サーバ経由）で画像生成
+       ===================================================== */
+    const SERVER_BASE = "http://localhost:3001";
+    let lastGeneratedBlob = null;
+
+    async function openChatgptSetup() {
+      const el = document.getElementById("chatgptSetupStatus");
+      el.textContent = "サーバに接続中...";
+      el.className = "key-status busy";
+      try {
+        const res = await fetch(SERVER_BASE + "/api/chatgpt-setup", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.textContent = "❌ " + (data.error || res.statusText);
+          el.className = "key-status ng";
+          return;
+        }
+        el.textContent = "✅ 専用ブラウザを開きました。chatgpt.com にログインしてください";
+        el.className = "key-status ok";
+      } catch (err) {
+        el.textContent = "❌ サーバ未起動（ai_prompt_generator_site で `npm start` してください）";
+        el.className = "key-status ng";
+      }
+    }
+
+    async function runImageGeneration() {
+      const prompt = document.getElementById("imageOutput").value.trim();
+      if (!prompt) {
+        setProgress("imgApiProgress", "先に「ChatGPT用プロンプト生成」でプロンプトを作ってください。", "ng");
+        return;
+      }
+      const refFile = document.getElementById("imageRefUpload").files[0];
+
+      setProgress("imgApiProgress", "ChatGPT で生成中...（1〜3分）専用ブラウザは閉じないで", "busy");
+      document.getElementById("sendToVideoBtn").disabled = true;
+      document.getElementById("imgDownloadLink").classList.add("disabled");
+      document.getElementById("imgApiResult").removeAttribute("src");
+      lastGeneratedBlob = null;
+
+      try {
+        const form = new FormData();
+        form.append("prompt", prompt);
+        if (refFile) form.append("image", refFile);
+        const res = await fetch(SERVER_BASE + "/api/chatgpt-generate", { method: "POST", body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress("imgApiProgress", "エラー: " + (data.error || res.statusText), "ng");
+          return;
+        }
+        const dataUrl = data.dataUrl;
+        if (!dataUrl) {
+          setProgress("imgApiProgress", "画像データが返りませんでした。", "ng");
+          return;
+        }
+        document.getElementById("imgApiResult").src = dataUrl;
+        const bin = atob(dataUrl.split(",")[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        lastGeneratedBlob = new Blob([arr], { type: "image/png" });
+        const dl = document.getElementById("imgDownloadLink");
+        dl.href = URL.createObjectURL(lastGeneratedBlob);
+        dl.download = "generated-" + Date.now() + ".png";
+        dl.classList.remove("disabled");
+        document.getElementById("sendToVideoBtn").disabled = false;
+        setProgress("imgApiProgress", "✅ 生成完了。", "ok");
+      } catch (err) {
+        setProgress("imgApiProgress",
+          "通信エラー: " + (err && err.message ? err.message : err) +
+          "（ai_prompt_generator_site で `npm start` していますか？）", "ng");
+      }
+    }
+
+    function sendImageToVideoTab() {
+      if (!lastGeneratedBlob) return;
+      const file = new File([lastGeneratedBlob], "from-image-tab-" + Date.now() + ".png", { type: "image/png" });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      const input = document.getElementById("videoRefUpload");
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector('.tab-btn[data-tab="tab-video"]').classList.add("active");
+      document.getElementById("tab-video").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =====================================================
+       Grok 自動化（サーバ経由）で動画生成
+       ===================================================== */
+    async function openGrokSetup() {
+      const el = document.getElementById("grokSetupStatus");
+      el.textContent = "サーバに接続中...";
+      el.className = "key-status busy";
+      try {
+        const res = await fetch(SERVER_BASE + "/api/grok-setup", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.textContent = "❌ " + (data.error || res.statusText);
+          el.className = "key-status ng";
+          return;
+        }
+        el.textContent = "✅ 専用ブラウザを開きました。grok.com にログインしてください";
+        el.className = "key-status ok";
+      } catch (err) {
+        el.textContent = "❌ サーバ未起動（ai_prompt_generator_site で `npm start` してください）";
+        el.className = "key-status ng";
+      }
+    }
+
+    async function runVideoGeneration() {
+      const refFile = document.getElementById("videoRefUpload").files[0];
+      if (!refFile) {
+        setProgress("videoApiProgress", "①で完成画像をアップロードしてください。", "ng");
+        return;
+      }
+      const prompt = document.getElementById("videoOutput").value.trim();
+      if (!prompt) {
+        setProgress("videoApiProgress", "先に「Grok用プロンプト生成」でプロンプトを作ってください。", "ng");
+        return;
+      }
+
+      setProgress("videoApiProgress", "Grok で生成中...（2〜6分）専用ブラウザは閉じないで", "busy");
+      const dl = document.getElementById("videoDownloadLink");
+      dl.classList.add("disabled");
+      dl.removeAttribute("href");
+      document.getElementById("videoApiResult").removeAttribute("src");
+
+      try {
+        const form = new FormData();
+        form.append("image", refFile);
+        form.append("prompt", prompt);
+        const res = await fetch(SERVER_BASE + "/api/grok-generate-video", { method: "POST", body: form });
+        if (!res.ok) {
+          let msg = res.statusText;
+          try {
+            const j = await res.json();
+            if (j && j.error) msg = j.error;
+          } catch (_e) {}
+          setProgress("videoApiProgress", "エラー: " + msg, "ng");
+          return;
+        }
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        document.getElementById("videoApiResult").src = objectUrl;
+        dl.href = objectUrl;
+        dl.download = "grok-video-" + Date.now() + ".mp4";
+        dl.classList.remove("disabled");
+        setProgress("videoApiProgress", "✅ 動画生成完了。", "ok");
+      } catch (err) {
+        setProgress("videoApiProgress",
+          "通信エラー: " + (err && err.message ? err.message : err) +
+          "（ai_prompt_generator_site で `npm start` していますか？）", "ng");
+      }
+    }
+  </script>
+</body>
+</html>

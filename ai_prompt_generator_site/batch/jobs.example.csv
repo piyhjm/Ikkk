@@ -1,0 +1,9 @@
+# type,prompt,image_prompt,video_prompt,ref_image
+# type: image | video | both
+# prompt: image_prompt/video_prompt が空のとき両方に使われる共通プロンプト
+# ref_image: 元画像の絶対パス（type=video は必須、type=both は省略可：画像生成結果を使用）
+# 行頭が # の行とカラムは無視されます
+type,prompt,image_prompt,video_prompt,ref_image
+both,,"夜のコンビニ前で自然な笑顔のリアルなスマホ写真風","自然に少し動かす、まばたき自然、髪が少し揺れる",/Users/ib/Desktop/sample.png
+image,部屋でくつろぐ自然な写真,,,/Users/ib/Desktop/ref1.png
+video,,,"自然に立ったまま少し揺れる、髪が顔まわりだけ揺れる",/Users/ib/Desktop/done.png

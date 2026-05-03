@@ -1,0 +1,26 @@
+{
+  "name": "ai_prompt_generator_site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "画像をアップロードして日本語プルダウンで条件指定→OpenAIで画像生成→Grokで動画化するローカルWebアプリ",
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "postinstall": "playwright install chromium"
+  },
+  "dependencies": {
+    "@browserbasehq/sdk": "^2.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "multer": "^2.0.0",
+    "playwright": "^1.48.0",
+    "steel-sdk": "^0.18.0"
+  }
+}

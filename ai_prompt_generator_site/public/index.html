@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGPT画像生成 ＆ Grok動画化 プロンプトメーカー</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #f5f6f8;
+      color: #111;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 0 0 8px;
+    }
+
+    .sub {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: #ddd;
+      color: #111;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #111;
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* 統計カード */
+    .stats-card {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .stats-card .stat {
+      background: linear-gradient(135deg, #6e8efb, #a777e3);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+    }
+    .stats-card .stat .label { font-size: 11px; opacity: 0.9; }
+    .stats-card .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .stats-card .stat .sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+    .stats-card .stat.green { background: linear-gradient(135deg, #11998e, #38ef7d); }
+    .stats-card .stat.orange { background: linear-gradient(135deg, #f6a25e, #ee5a6f); }
+
+    /* プリセットチップ一覧 */
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-list .empty {
+      color: #888;
+      font-size: 12px;
+      padding: 6px 0;
+    }
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #c5d2ff;
+      border-radius: 999px;
+      padding: 4px 4px 4px 12px;
+      gap: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .preset-chip:hover {
+      background: #e9eeff;
+    }
+    .preset-chip:active {
+      transform: scale(0.97);
+    }
+    .preset-chip .name {
+      font-weight: 600;
+      color: #2c3e80;
+    }
+    .preset-chip .saved-at {
+      color: #888;
+      font-size: 10px;
+      margin-left: 6px;
+    }
+    .preset-chip .delete-btn {
+      background: transparent;
+      border: none;
+      color: #999;
+      font-size: 14px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .preset-chip .delete-btn:hover {
+      background: #ffd7d7;
+      color: #c00;
+    }
+
+    /* 履歴タブ */
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .history-card {
+      background: #f7f7f9;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .history-card img,
+    .history-card video {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #000;
+      cursor: pointer;
+    }
+    .history-card .meta {
+      font-size: 11px;
+      color: #666;
+    }
+    .history-card .prompt {
+      font-size: 12px;
+      color: #222;
+      line-height: 1.35;
+      max-height: 4.5em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+    .history-card .actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .history-card .actions button,
+    .history-card .actions a {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      color: #333;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .history-card .actions button:hover,
+    .history-card .actions a:hover {
+      background: #efeff5;
+    }
+    .history-card .actions .danger { color: #c00; }
+
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.06);
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 260px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .preview-box {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .preview-box img {
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #eee;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button.action {
+      border: none;
+      padding: 13px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: #111;
+      color: #fff;
+    }
+
+    .gray {
+      background: #e7e7e7;
+      color: #111;
+    }
+
+    .blue {
+      background: #2962ff;
+      color: #fff;
+    }
+
+    .note {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.7;
+      margin-top: 10px;
+    }
+
+    .mini-note {
+      background: #fff8d8;
+      border: 1px solid #efd56a;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #5a4a00;
+      margin-top: 14px;
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      color: #666;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1c7a1c;
+    }
+
+    .small-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    /* === APIキー設定カード === */
+    .key-card {
+      background: #fff7ec;
+      border: 2px solid #ff9b44;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .key-card h2 {
+      font-size: 17px;
+      margin: 0 0 6px;
+      color: #b34a00;
+    }
+    .key-card .key-warn {
+      font-size: 12px;
+      color: #7a4400;
+      line-height: 1.6;
+      margin: 0 0 12px;
+    }
+    .key-card .key-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 700px) {
+      .key-card .key-grid { grid-template-columns: 1fr; }
+    }
+    .key-card label {
+      font-size: 13px;
+      color: #5a3000;
+    }
+    .key-card input[type="password"],
+    .key-card input[type="text"] {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .key-card .key-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .key-card .key-status {
+      font-size: 13px;
+      font-weight: 700;
+      margin-left: auto;
+    }
+    .key-card .key-status.ok { color: #1c7a1c; }
+    .key-card .key-status.ng { color: #b3261e; }
+    .key-card button.action {
+      padding: 10px 16px;
+      font-size: 13px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #5a3000;
+      margin-top: 6px;
+    }
+
+    /* === 生成結果ブロック === */
+    button.action.danger {
+      background: #ff5a5a;
+      color: #fff;
+    }
+    .result-card {
+      background: #f0f6ff;
+      border: 1px solid #b9d0f5;
+    }
+    .result-img-box,
+    .result-video-box {
+      margin-top: 14px;
+      background: #fff;
+      border-radius: 14px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #e3eaf5;
+    }
+    .result-img-box img {
+      max-width: 100%;
+      max-height: 520px;
+      display: block;
+    }
+    .result-video-box video {
+      max-width: 100%;
+      max-height: 520px;
+      display: block;
+    }
+    .progress-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #1f4480;
+      font-weight: 700;
+      min-height: 1.4em;
+    }
+    .progress-text.ok { color: #1c7a1c; }
+    .progress-text.ng { color: #b3261e; }
+    .progress-text.busy { color: #1f4480; }
+    .button-link.dl {
+      background: #2962ff;
+      color: #fff;
+      text-decoration: none;
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .button-link.dl.disabled {
+      pointer-events: none;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ChatGPT画像生成 ＆ Grok動画化 プロンプトメーカー</h1>
+    <p class="sub">
+      参考画像をアップロードし、日本語プルダウンで条件を選ぶだけで、
+      <strong>ChatGPT用の画像生成プロンプト</strong>と、
+      <strong>Grok用の動画化プロンプト</strong>を自動で作成します。
+    </p>
+
+    <!-- ===== APIキー設定 ===== -->
+    <div class="key-card">
+      <h2>🔑 APIキー設定（このブラウザにだけ保存されます）</h2>
+      <p class="key-warn">
+        入力したキーは <strong>このMacのこのブラウザの localStorage</strong> にだけ保存され、HTMLファイルには書き込まれません。
+        このページを誰かに渡したり公開しても鍵は漏れません。<br />
+        ただし <strong>このページを公開Webサーバには絶対に置かないでください</strong>（ブラウザから直接APIを叩く構造のため）。
+      </p>
+      <div class="key-grid">
+        <div>
+          <label for="openaiKeyInput">OpenAI APIキー（画像生成用）</label>
+          <input type="password" id="openaiKeyInput" placeholder="sk-... を貼る" autocomplete="off" />
+        </div>
+        <div>
+          <label for="xaiKeyInput">xAI APIキー（Grok動画用）</label>
+          <input type="password" id="xaiKeyInput" placeholder="xai-... を貼る" autocomplete="off" />
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label style="font-weight:400; margin:0;">
+          <input type="checkbox" id="showKeyToggle" /> キーを表示
+        </label>
+      </div>
+      <div class="key-row">
+        <button class="action primary" onclick="saveKeys()">保存</button>
+        <button class="action gray" onclick="clearKeys()">削除</button>
+        <span id="keyStatus" class="key-status">未保存</span>
+      </div>
+      <div class="key-row">
+        <button class="action blue" onclick="openChatgptSetup()">🤖 ChatGPT初回ログイン用ブラウザを開く</button>
+        <span id="chatgptSetupStatus" class="key-status" style="font-weight:400;">画像生成は ChatGPT(Plus) を自動操作する方式に変更されました（サーバ起動必要）</span>
+      </div>
+      <div class="key-row">
+        <button class="action blue" onclick="openGrokSetup()">🤖 Grok初回ログイン用ブラウザを開く</button>
+        <span id="grokSetupStatus" class="key-status" style="font-weight:400;">動画生成は Grok(SuperGrok) を自動操作する方式に変更されました（サーバ起動必要）</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-image">画像生成（ChatGPT用）</button>
+      <button class="tab-btn" data-tab="tab-video">動画化（Grok用）</button>
+      <button class="tab-btn" data-tab="tab-history">📚 履歴</button>
+      <button class="tab-btn" data-tab="tab-research">🎯 リサーチ</button>
+    </div>
+
+    <!-- ChatGPT Image Tab -->
+    <div id="tab-image" class="tab-panel active">
+      <div class="card">
+        <h2>① 参考画像アップロード</h2>
+        <label for="imageRefUpload">参考画像</label>
+        <input type="file" id="imageRefUpload" accept="image/*" />
+        <div class="preview-box" id="imageRefPreviewBox">
+          <img id="imageRefPreview" alt="参考画像プレビュー" />
+        </div>
+        <p class="note">アップロードした画像はこのページ内でプレビュー表示するだけです。自動送信はされません。</p>
+      </div>
+
+      <div class="card">
+        <h2>② ChatGPT用の条件を選ぶ</h2>
+
+        <div class="grid-3">
+          <div>
+            <label for="imgSituation">シチュエーション</label>
+            <select id="imgSituation">
+              <optgroup label="日常・街中">
+                <option value="生活感のある日本の女性の部屋">生活感のある女性の部屋</option>
+                <option value="昼間のコンビニ前">昼間のコンビニ前</option>
+                <option value="夜のコンビニ前">夜のコンビニ前</option>
+                <option value="車の運転席">車の運転席</option>
+                <option value="洗面台の前">洗面台の前</option>
+                <option value="ゲームセンター">ゲームセンター</option>
+                <option value="工事現場">工事現場</option>
+                <option value="ドン・キホーテの前">ドン・キホーテ前</option>
+                <option value="病院内のベンチ付近">病院のベンチ</option>
+                <option value="駅のホーム">駅のホーム</option>
+                <option value="カラオケルーム">カラオケルーム</option>
+                <option value="駐車場">駐車場</option>
+                <option value="深夜の自販機前">深夜の自販機前</option>
+                <option value="コインランドリー">コインランドリー</option>
+                <option value="満員電車の中">満員電車</option>
+                <option value="深夜のオフィスのデスク">深夜のオフィス</option>
+                <option value="居酒屋の個室">居酒屋の個室</option>
+                <option value="バーのカウンター席">バーのカウンター</option>
+                <option value="スターバックスのソファ席">カフェのソファ席</option>
+                <option value="夜景の見える展望台">夜景の展望台</option>
+                <option value="ライブ会場のフロア">ライブハウス</option>
+                <option value="ナイトクラブのVIP席">ナイトクラブVIP</option>
+              </optgroup>
+              <optgroup label="室内・プライベート">
+                <option value="ベッドの上、シーツに包まれた室内">ベッドの上</option>
+                <option value="シーツが乱れたベッドルーム">乱れたベッドルーム</option>
+                <option value="ホテルの広めの客室">ホテルの客室</option>
+                <option value="ラブホテルのカラフルな室内">ラブホテルの室内</option>
+                <option value="夜景の見えるシティホテル">夜景のシティホテル</option>
+                <option value="バスルーム、湯気が立ち込める">バスルーム（湯気あり）</option>
+                <option value="シャワールーム、ガラス越しに見える">シャワールーム</option>
+                <option value="洗面所の鏡前、メイク中">鏡前（メイク中）</option>
+                <option value="ソファに寄り掛かるリビング">ソファに寄り掛かる</option>
+                <option value="化粧台の前、椅子に座って">化粧台の前</option>
+                <option value="クローゼット前、着替え中">クローゼット前</option>
+                <option value="リビングのラグの上">ラグの上</option>
+              </optgroup>
+              <optgroup label="水回り・夏">
+                <option value="プールサイドのデッキチェア">プールサイド</option>
+                <option value="夜のプール、ライトアップ">夜のプール</option>
+                <option value="海の砂浜、波打ち際">海の砂浜</option>
+                <option value="夕焼けのビーチ">夕焼けビーチ</option>
+                <option value="温泉の露天風呂">露天風呂</option>
+                <option value="サウナの中、汗をかいた状態">サウナ</option>
+                <option value="リゾートホテルのプール">リゾートプール</option>
+                <option value="クルーザーのデッキ">クルーザー</option>
+              </optgroup>
+              <optgroup label="学校・職場">
+                <option value="放課後の教室">放課後の教室</option>
+                <option value="保健室のベッド付近">保健室</option>
+                <option value="図書館の本棚の間">図書館</option>
+                <option value="夜の屋上">夜の屋上</option>
+                <option value="OLとしてのオフィスデスク">オフィスデスク</option>
+                <option value="会議室、夜の残業中">残業中の会議室</option>
+                <option value="エレベーターの中">エレベーター内</option>
+              </optgroup>
+              <optgroup label="夜・大人">
+                <option value="夜のラブホ街のネオン下">ネオン街</option>
+                <option value="ホテルの廊下">ホテルの廊下</option>
+                <option value="ガールズバーの薄暗い店内">ガールズバー</option>
+                <option value="深夜の屋上、街の明かりが見える">深夜の屋上</option>
+                <option value="窓際、月明かりが差し込む暗い部屋">月明かりの部屋</option>
+                <option value="湯気の立つ深夜のバスルーム">深夜のバスルーム</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgPose">ポーズ</label>
+            <select id="imgPose">
+              <optgroup label="立ち・歩き">
+                <option value="自然に立って写っている">自然に立つ</option>
+                <option value="片足に体重をかけて軽く腰をひねる">腰をひねる</option>
+                <option value="中腰で写っている">中腰</option>
+                <option value="片膝を曲げて立つ">片膝を曲げる</option>
+                <option value="壁に寄り掛かって立つ">壁に寄り掛かる</option>
+                <option value="後ろを振り返るように体をひねる">振り返り</option>
+                <option value="両手を頭の後ろに回す">両手を頭の後ろ</option>
+                <option value="両手を頭上に伸ばして背伸び">背伸び</option>
+                <option value="片手を腰に当ててもう片手は自然に">腰に手を当てる</option>
+              </optgroup>
+              <optgroup label="座り">
+                <option value="椅子やベンチに座って写っている">普通に座る</option>
+                <option value="足を組んで座っている">足を組んで座る</option>
+                <option value="床に体育座り">体育座り</option>
+                <option value="床に足を投げ出して座る">足を投げ出して座る</option>
+                <option value="ソファに寄り掛かるように座る">ソファに寄り掛かる</option>
+                <option value="椅子に逆向きに跨る">椅子に跨る</option>
+                <option value="机に肘をついて座る">机に肘をつく</option>
+              </optgroup>
+              <optgroup label="寝そべり">
+                <option value="ベッドの上で横向きに寝そべる">横向き寝そべり</option>
+                <option value="ベッドの上で仰向けに寝そべる">仰向け寝そべり</option>
+                <option value="うつ伏せで肘をついて顎を支える">うつ伏せで肘つき</option>
+                <option value="ベッドに四つん這い気味のポーズ">四つん這い気味</option>
+                <option value="シーツに包まれて横たわる">シーツに包まれる</option>
+                <option value="ソファでくつろいで寝そべる">ソファでくつろぐ</option>
+              </optgroup>
+              <optgroup label="しぐさ・自撮り">
+                <option value="片手を上げて写っている">片手を上げる</option>
+                <option value="両手でピースして写っている">両手でピース</option>
+                <option value="片手でピースして写っている">片手でピース</option>
+                <option value="スマホを持って自撮りしている">自撮り</option>
+                <option value="鏡越しに自撮りしている">鏡越し自撮り</option>
+                <option value="髪をかき上げる仕草">髪をかき上げる</option>
+                <option value="髪を耳にかける仕草">髪を耳にかける</option>
+                <option value="両手で頬を挟んでハート">両手で頬ハート</option>
+                <option value="指でハートを作る">指ハート</option>
+                <option value="顎に指先を当てる">顎に指</option>
+                <option value="唇に指を添える">唇に指</option>
+                <option value="服の裾を軽くつまむ">裾をつまむ</option>
+                <option value="シャツの襟元を軽く引っ張る">襟元を引く</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgMotion">動き</label>
+            <select id="imgMotion">
+              <option value="何気ない一瞬を撮られたような自然な動き">何気ない一瞬</option>
+              <option value="歩いている途中のような自然な動き">歩いている途中</option>
+              <option value="少し振り向いた瞬間">振り向いた瞬間</option>
+              <option value="スマホを構えた瞬間">スマホを構える</option>
+              <option value="少し笑いながらポーズを取っている">少し笑いながら</option>
+              <option value="止まってポーズを取っている自然な動き">軽くポーズ</option>
+              <option value="髪を耳にかける瞬間の自然な動き">髪を耳にかける瞬間</option>
+              <option value="髪をかき上げる瞬間">髪をかき上げる瞬間</option>
+              <option value="口紅を塗ろうとしている瞬間">口紅を塗る瞬間</option>
+              <option value="化粧をしている途中">化粧の途中</option>
+              <option value="ストッキングを履く瞬間">ストッキングを履く</option>
+              <option value="ストッキングを脱ぐ瞬間">ストッキングを脱ぐ</option>
+              <option value="服の襟元を整える瞬間">襟元を整える</option>
+              <option value="シャツのボタンに手をかけた瞬間">ボタンに手をかける</option>
+              <option value="コートを脱ごうとしている瞬間">コートを脱ぐ瞬間</option>
+              <option value="ヘアゴムで髪を結ぼうとしている">髪を結ぶ瞬間</option>
+              <option value="ピアスをつけている途中">ピアスをつける</option>
+              <option value="香水を首筋にかける瞬間">香水を首筋に</option>
+              <option value="ベッドから起き上がる瞬間">ベッドから起きる</option>
+              <option value="シャワー後にバスタオルで体を拭く">バスタオルで拭く</option>
+              <option value="ストレッチをしている">ストレッチ</option>
+              <option value="深呼吸をしている">深呼吸</option>
+              <option value="飲み物を口元に運ぶ瞬間">飲み物を口元に</option>
+              <option value="ストローを咥える瞬間">ストローを咥える</option>
+              <option value="アイスクリームを舐める瞬間">アイスを舐める</option>
+              <option value="リップを唇に当てている">リップを唇に</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgExpression">表情</label>
+            <select id="imgExpression">
+              <optgroup label="自然・かわいい">
+                <option value="自然体で少し笑っている表情">自然な笑顔</option>
+                <option value="無表情に近い自然な表情">無表情気味</option>
+                <option value="少し照れたような表情">少し照れる</option>
+                <option value="楽しそうに笑っている表情">楽しそうな笑顔</option>
+                <option value="カメラ目線の自然な表情">カメラ目線</option>
+                <option value="はにかんだような恥ずかしげな笑顔">はにかみ笑顔</option>
+                <option value="満面の笑みで歯を見せて笑う">歯を見せた笑顔</option>
+                <option value="頬を膨らませて拗ねた表情">拗ね顔</option>
+                <option value="きょとんとした驚き顔">きょとん顔</option>
+                <option value="眠そうにとろんとした表情">眠そうな表情</option>
+                <option value="考え事をしている真剣な表情">考え事</option>
+                <option value="すまし顔のクールな表情">すまし顔</option>
+              </optgroup>
+              <optgroup label="ちょっと挑発的">
+                <option value="舌を少し出した表情">ベロを少し出す</option>
+                <option value="舌を出している表情">ベロを出す</option>
+                <option value="ウィンクしている表情">ウィンク</option>
+                <option value="頬を赤らめた表情">頬を赤らめる</option>
+                <option value="ジト目で半目気味の表情">ジト目</option>
+                <option value="不機嫌そうに見つめる表情">不機嫌気味</option>
+                <option value="流し目でこちらを見る">流し目</option>
+                <option value="上目遣いでこちらを見つめる">上目遣い</option>
+              </optgroup>
+              <optgroup label="妖艶・大人">
+                <option value="妖艶な薄い笑みを浮かべた表情">妖艶な笑み</option>
+                <option value="口を半開きにした色っぽい表情">口を半開き</option>
+                <option value="唇を軽く噛む色っぽい表情">唇を噛む</option>
+                <option value="潤んだ瞳でこちらを見つめる">潤んだ瞳</option>
+                <option value="誘うような切なげな視線">誘うような視線</option>
+                <option value="目を伏せた色気のある表情">目を伏せる</option>
+                <option value="息を吐くような艶っぽい表情">艶っぽく息を吐く</option>
+                <option value="頬を赤らめて視線を逸らす">頬を赤らめ視線を逸らす</option>
+                <option value="キスを送るように口を尖らせる">キスを送る</option>
+                <option value="挑発的な笑みを浮かべる">挑発的な笑み</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgClothing">服装（基本）</label>
+            <select id="imgClothing">
+              <optgroup label="基本">
+                <option value="アップロード画像の人物の服装を自然に引き継ぐ">元画像の服装を維持</option>
+                <option value="女性服装の詳細プルダウンの内容に従う">→ 詳細プルダウンに従う</option>
+              </optgroup>
+              <optgroup label="カジュアル">
+                <option value="黒のタイトなニット">黒のタイトなニット</option>
+                <option value="白のTシャツ">白のTシャツ</option>
+                <option value="グレーのスウェット">グレーのスウェット</option>
+                <option value="黒のタンクトップ">黒のタンクトップ</option>
+                <option value="ラフな部屋着">ラフな部屋着</option>
+                <option value="カジュアルな私服">カジュアルな私服</option>
+                <option value="デニムジャケットとTシャツ">デニムジャケット</option>
+                <option value="パーカーとデニム">パーカーとデニム</option>
+              </optgroup>
+              <optgroup label="きれいめ">
+                <option value="オフィスカジュアルなブラウスとタイトスカート">オフィスカジュアル</option>
+                <option value="シンプルな白のワンピース">白のワンピース</option>
+                <option value="ニットワンピースのきれいめスタイル">ニットワンピース</option>
+                <option value="シャツワンピース">シャツワンピース</option>
+              </optgroup>
+              <optgroup label="セクシー寄り">
+                <option value="胸元の開いた黒のVネックニット">胸元開いたVネック</option>
+                <option value="タイトな黒のミニドレス">タイトな黒ミニドレス</option>
+                <option value="ノースリーブの白いワンピース">ノースリーブワンピ</option>
+                <option value="ホルターネックの黒トップス">ホルターネック</option>
+                <option value="オフショルダーのトップス">オフショルダー</option>
+                <option value="ショート丈クロップトップとデニム">クロップトップ</option>
+                <option value="リブニットのボディラインが出るトップス">リブニット</option>
+                <option value="深めのVカット赤いドレス">深いVカット赤ドレス</option>
+                <option value="シルクのキャミソールとミニスカート">キャミとミニスカ</option>
+                <option value="バスローブを軽く羽織った姿">バスローブ</option>
+                <option value="シャツ一枚（彼シャツ風）">彼シャツ</option>
+                <option value="バスタオル一枚を巻いた姿">バスタオル巻き</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgWomanOutfit">女性服装の詳細（任意）</label>
+            <select id="imgWomanOutfit">
+              <option value="">指定なし（基本プルダウンに従う）</option>
+              <optgroup label="部屋着・寝間着">
+                <option value="シルクのキャミソールとショートパンツのナイトウェア">シルクキャミ＆ショーパン</option>
+                <option value="薄手の白Tシャツ一枚（軽い透け感）">薄手白T（透け感）</option>
+                <option value="ぶかぶかのオーバーサイズシャツのみ">オーバーサイズシャツ</option>
+                <option value="シルクのバスローブ、ゆるく結ばれている">シルクバスローブ</option>
+                <option value="モコモコのルームウェア">モコモコルームウェア</option>
+                <option value="ベビードール風のショート丈ナイトドレス">ベビードール</option>
+                <option value="タンクトップとショートパンツの寝間着">タンク＆ショーパン</option>
+                <option value="シースルーのナイトガウン">シースルーガウン</option>
+              </optgroup>
+              <optgroup label="水着・ビーチ">
+                <option value="白の三角ビキニ">白の三角ビキニ</option>
+                <option value="黒のセクシーなビキニ">黒のビキニ</option>
+                <option value="ハイレグの競泳水着">ハイレグ競泳水着</option>
+                <option value="フリル付きの可愛いビキニ">フリル付きビキニ</option>
+                <option value="チェーン付きのデザインビキニ">チェーン付きビキニ</option>
+                <option value="ビキニの上にシースルーのカバーアップ">ビキニ＆シースルー</option>
+                <option value="モノキニのワンピース水着">モノキニ</option>
+                <option value="ホルターネックのビキニとパレオ">ホルタービキニ＆パレオ</option>
+              </optgroup>
+              <optgroup label="ランジェリー・下着">
+                <option value="黒のレースランジェリー上下セット">黒レースランジェリー</option>
+                <option value="白のレースランジェリー上下セット">白レースランジェリー</option>
+                <option value="シンプルな黒のブラとショーツ">黒ブラ＆ショーツ</option>
+                <option value="ガーターベルトとストッキング、黒のランジェリー">ガーターベルト＆黒下着</option>
+                <option value="ピンクの可愛いランジェリー">ピンクランジェリー</option>
+                <option value="チラ見えする白のランジェリーと開いたシャツ">白下着＆開いたシャツ</option>
+                <option value="スポーツブラとサニタリーショーツ">スポブラ＆ショーツ</option>
+              </optgroup>
+              <optgroup label="制服・コスプレ">
+                <option value="セーラー服">セーラー服</option>
+                <option value="ブレザーとチェック柄ミニスカートの制服">ブレザー制服</option>
+                <option value="清楚なメイド服">メイド服</option>
+                <option value="セクシー寄りの黒メイド服">黒メイド服</option>
+                <option value="バニーガール衣装">バニーガール</option>
+                <option value="ナース服（白とピンク）">ナース服</option>
+                <option value="ミニスカポリス風コスプレ">ミニスカポリス</option>
+                <option value="チャイナドレスのスリットが深いタイプ">チャイナドレス</option>
+                <option value="着崩した浴衣">着崩した浴衣</option>
+                <option value="妖艶な着付けの和服">妖艶な和服</option>
+                <option value="OLのタイトスカートとブラウス">OL風</option>
+                <option value="客室乗務員のCA制服">CA制服</option>
+              </optgroup>
+              <optgroup label="ストリート・モード">
+                <option value="黒のレザージャケットとミニスカート">レザージャケット＆ミニ</option>
+                <option value="ホルターネックトップスとローライズデニム">ホルター＆ローライズ</option>
+                <option value="クロップトップと革のミニスカート">クロップ＆革ミニ</option>
+                <option value="ニーハイブーツとミニスカート">ニーハイブーツ＆ミニ</option>
+                <option value="ボディコンの黒タイトワンピース">ボディコン</option>
+                <option value="シースルーの黒ワンピース">シースルーワンピ</option>
+                <option value="メッシュトップスと黒のショートパンツ">メッシュ＆ショーパン</option>
+              </optgroup>
+              <optgroup label="ドレス・パーティ">
+                <option value="背中が大きく開いた黒のロングドレス">背中開きロングドレス</option>
+                <option value="深いVカットのカクテルドレス">Vカットカクテルドレス</option>
+                <option value="スリットの入ったタイトドレス">スリット入りドレス</option>
+                <option value="ホルターネックの赤いドレス">ホルター赤ドレス</option>
+                <option value="シルバーのスパンコールドレス">スパンコールドレス</option>
+                <option value="チューブトップのミニドレス">チューブミニドレス</option>
+              </optgroup>
+              <optgroup label="スポーティ">
+                <option value="ピタッとしたヨガウェア">ヨガウェア</option>
+                <option value="スポーツブラとレギンス">スポブラ＆レギンス</option>
+                <option value="クロップ丈のトレーニングウェア">クロップ丈トレウェア</option>
+                <option value="テニスウェアのミニスカートとポロ">テニスウェア</option>
+                <option value="ランニングウェアのタンクとショーパン">ランニングウェア</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgCamera">カメラアングル</label>
+            <select id="imgCamera">
+              <option value="スマホで撮った近距離セルフィー視点">近距離セルフィー</option>
+              <option value="第三者が近距離から撮影した他撮り風">他撮り風</option>
+              <option value="少しローアングル気味の自然な構図">少しローアングル</option>
+              <option value="ローアングル強めで足を強調する構図">ローアングル強め（脚強調）</option>
+              <option value="目線の高さから撮影した自然な構図">目線の高さ</option>
+              <option value="ハイアングルで見下ろす構図">ハイアングル</option>
+              <option value="真俯瞰でほぼ真上から撮影">真俯瞰</option>
+              <option value="斜め45度上から撮影した構図">斜め45度上</option>
+              <option value="斜め下から見上げる構図">斜め下から見上げ</option>
+              <option value="後方から撮影した構図、振り返る瞬間">後方からの振り返り</option>
+              <option value="横顔をメインにしたサイドアングル">サイドアングル</option>
+              <option value="鏡越しに撮影した構図">鏡越し</option>
+              <option value="ガラス越しに撮影した構図">ガラス越し</option>
+              <option value="床に置いたスマホから見上げる構図">床置きスマホ視点</option>
+              <option value="少し手ブレのあるスマホ写真風">手ブレありスマホ写真風</option>
+              <option value="覗き込むような近接アングル">覗き込むアングル</option>
+              <option value="ベッドの上から見下ろす構図">ベッドから見下ろし</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgDistance">カメラ距離</label>
+            <select id="imgDistance">
+              <option value="被写体から約10cmほどのかなり近距離">10cmくらいの超近距離</option>
+              <option value="被写体から約15cmほどの近距離">15cmくらいの近距離</option>
+              <option value="被写体から約30cmほどの距離">30cmくらい</option>
+              <option value="顔のクローズアップで顔がフレームのほとんどを占める">顔クローズアップ</option>
+              <option value="目元のドアップ、瞳の質感が分かるほど寄る">目元ドアップ</option>
+              <option value="唇のクローズアップ">唇クローズアップ</option>
+              <option value="デコルテ周辺がメインの距離">デコルテ寄り</option>
+              <option value="バストアップの距離">バストアップ</option>
+              <option value="ウエストから上が入る距離">ウエスト上</option>
+              <option value="上半身がしっかり入る距離">上半身が入る距離</option>
+              <option value="腰から上が入る距離">腰から上</option>
+              <option value="膝から上が入る距離">膝上ショット</option>
+              <option value="全身が入るやや引いた距離">全身が入る距離</option>
+              <option value="足元のクローズアップ">足元クローズアップ</option>
+              <option value="背景もしっかり入る引きの距離">背景含めて引き</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgLighting">ライティング</label>
+            <select id="imgLighting">
+              <optgroup label="自然光">
+                <option value="自然なスマホ写真らしい光">自然なスマホ写真の光</option>
+                <option value="昼間の明るい自然光">昼の自然光</option>
+                <option value="窓から差し込む朝の光">朝の窓辺の光</option>
+                <option value="夕焼けのオレンジが差し込む光">夕焼けのオレンジ</option>
+                <option value="マジックアワーの柔らかい光">マジックアワー</option>
+                <option value="ブルーアワーの青みがかった光">ブルーアワー</option>
+                <option value="逆光気味で輪郭が光る">逆光（リム光）</option>
+                <option value="木漏れ日の柔らかな光">木漏れ日</option>
+              </optgroup>
+              <optgroup label="室内・夜">
+                <option value="やや暗めで生活感のある光">暗めで生活感</option>
+                <option value="室内の柔らかな照明">室内の柔らかな照明</option>
+                <option value="ホテルの間接照明、暖色系">ホテルの間接照明</option>
+                <option value="キャンドルライトのオレンジで揺らぐ光">キャンドルライト</option>
+                <option value="月明かりが差し込む青白い光">月明かり</option>
+                <option value="夜らしい少し暗めの照明">夜の少し暗めの光</option>
+                <option value="顔だけにスポットライトが当たる光">顔だけスポット</option>
+              </optgroup>
+              <optgroup label="ネオン・特殊">
+                <option value="紫とピンクのネオンライト">ネオン（紫＆ピンク）</option>
+                <option value="青いネオンの夜景に照らされる">青いネオン</option>
+                <option value="赤いネオンの妖艶な光">赤いネオン</option>
+                <option value="深夜のコンビニの蛍光灯">コンビニ蛍光灯</option>
+                <option value="自販機の明かりだけが光源">自販機の明かり</option>
+                <option value="フラッシュ撮影の硬い直接光">フラッシュ直接光</option>
+                <option value="スマホのフラッシュで撮ったような光">スマホフラッシュ</option>
+                <option value="車のヘッドライトに照らされる">車のヘッドライト</option>
+                <option value="プールの水面からの反射光">プールの反射光</option>
+              </optgroup>
+              <optgroup label="ムーディ">
+                <option value="陰影が強めのコントラスト光">強めの陰影</option>
+                <option value="顔の半分が影になるドラマチックな光">顔半分が影</option>
+                <option value="湯気越しに柔らかく拡散する光">湯気越しの光</option>
+                <option value="ベッドサイドのランプの光だけ">ベッドサイドランプ</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgStyle">仕上がり</label>
+            <select id="imgStyle">
+              <option value="実写と見分けがつかないほどフォトリアルで、スマホで撮ったような自然な質感にする">実写・スマホ写真風</option>
+              <option value="少し手ブレとノイズがある未加工感のあるスマホ写真風にする">未加工感あり</option>
+              <option value="生活感があり、作り込みすぎていない自然なスマホ写真風にする">生活感あり</option>
+              <option value="明るく自然で清潔感のあるリアルな写真にする">明るく自然</option>
+              <option value="少しグレインの乗ったフィルム写真風">フィルム写真風</option>
+              <option value="Y2K風のレトロでチープな仕上がり">Y2K風</option>
+              <option value="グラビア雑誌の表紙のようなツヤ感">グラビア雑誌風</option>
+              <option value="ファッション誌のエディトリアル風">ファッション誌風</option>
+              <option value="Instagram映えする彩度高めの加工感">Instagram風</option>
+              <option value="深夜のスマホ写真特有のノイズと暗さ">深夜のスマホ写真</option>
+              <option value="コントラストを強めた濃いめの仕上がり">コントラスト強め</option>
+              <option value="淡くソフトなパステル調">パステル調</option>
+              <option value="シネマティックなフィルムグレード">シネマティック</option>
+              <option value="ローファイで荒い質感">ローファイ</option>
+              <option value="ハイコントラストな白黒写真風">白黒写真風</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgRatio">画像サイズ</label>
+            <select id="imgRatio">
+              <option value="縦長9:16">縦長 9:16</option>
+              <option value="縦長4:5">縦長 4:5</option>
+              <option value="正方形1:1">正方形 1:1</option>
+              <option value="横長16:9">横長 16:9</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgFocus">重視したい点</label>
+            <select id="imgFocus">
+              <option value="顔立ち・髪型・体型・雰囲気を自然に維持することを最優先にする">人物再現重視</option>
+              <option value="シチュエーションの自然さを重視する">背景の自然さ重視</option>
+              <option value="スマホで撮ったようなリアル感を重視する">スマホ感重視</option>
+              <option value="何気ない一瞬のリアルさを重視する">何気ない瞬間重視</option>
+              <option value="体のラインや曲線美を重視する">体のライン重視</option>
+              <option value="肌の質感の生々しさを重視する">肌の質感重視</option>
+              <option value="髪の艶や毛先の流れを重視する">髪の艶重視</option>
+              <option value="セクシーさと色気を重視する">色気重視</option>
+              <option value="顔の表情と視線の魅力を重視する">表情・視線重視</option>
+              <option value="服装と体のシルエットの一体感を重視する">シルエット重視</option>
+              <option value="光と影のドラマ性を重視する">光と影重視</option>
+              <option value="動きとしぐさの自然さを重視する">しぐさ重視</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="imgUseType">用途</label>
+            <select id="imgUseType">
+              <option value="画像編集として使うため、アップロード画像の人物を参考にして再生成する">画像編集用</option>
+              <option value="参考画像を元にした新規生成として使う">新規生成用</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="imgExtra">追加条件</label>
+          <input type="text" id="imgExtra" placeholder="例：日本っぽい背景にする、加工感を減らす、可愛くしすぎない、背景は自然に" />
+        </div>
+
+        <div style="margin-top:16px;padding:12px;background:#f0f4ff;border-radius:10px;">
+          <label style="font-weight:600;">💾 プリセット（複数保存可。クリックで呼出、× で削除）</label>
+          <div class="btn-row" style="margin-top:8px;">
+            <input type="text" id="imgPresetName" placeholder="プリセット名（例：ベッド + ランジェリー）" style="flex:1;min-width:200px;padding:6px 10px;" />
+            <button class="action blue" onclick="saveImagePreset()">💾 現在の設定を新規保存</button>
+            <button class="action gray" onclick="exportImagePresets()" title="JSONで全プリセット書き出し">📤 書出</button>
+            <button class="action gray" onclick="document.getElementById('imgPresetImportInput').click()" title="JSONから取り込み">📥 取込</button>
+            <input type="file" id="imgPresetImportInput" accept="application/json" style="display:none;" onchange="importImagePresets(event)" />
+          </div>
+          <div id="imgPresetList" class="preset-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="action primary" onclick="generateImagePrompt()">ChatGPT用プロンプト生成</button>
+          <button class="action blue" onclick="copyText('imageOutput')">コピー</button>
+          <button class="action gray" onclick="downloadText('imageOutput','chatgpt_image_prompt.txt')">テキスト保存</button>
+          <button class="action gray" onclick="resetImageForm()">リセット</button>
+          <button class="action" style="background:#9b59b6;color:#fff;" onclick="randomizeImageForm()" title="全プルダウンをランダム選択">🎲 おまかせ</button>
+          <button class="action" style="background:#e74c3c;color:#fff;" onclick="batchVariationImage(5)" title="5パターンの異なる条件で順次生成">🎰 5連続バリエーション生成</button>
+        </div>
+
+        <div id="imageStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>③ ChatGPT用プロンプト</h2>
+        <textarea id="imageOutput" placeholder="ここにChatGPT用の画像生成プロンプトが表示されます"></textarea>
+        <div class="mini-note">
+          上の「ChatGPT用プロンプト生成」でテキストを作ったら、そのままコピーして ChatGPT に貼って使えます。
+          下の「OpenAI APIで実際に画像を生成する」を押せば、APIキーで直接生成も可能です。
+        </div>
+      </div>
+
+      <!-- 実画像生成 -->
+      <div class="card result-card">
+        <h2>④ ChatGPTで画像を生成する</h2>
+
+        <div class="btn-row">
+          <button class="action danger" onclick="runImageGeneration()">画像を生成する</button>
+          <button class="action gray" id="sendToVideoBtn" onclick="sendImageToVideoTab()" disabled>この画像を動画タブへ送る</button>
+          <a id="imgDownloadLink" class="button-link dl disabled" download="generated.png">💾 ダウンロード</a>
+          <button class="action primary" id="imgSaveToPhotosBtn" onclick="saveImageToPhotos()" disabled>📸 写真アプリに保存</button>
+        </div>
+        <div style="margin-top:8px;padding:8px 12px;background:#e7f5ee;border-radius:8px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="imageAutoSaveToPhotos" onchange="saveBoolPref('autoSaveImageToPhotos', this.checked)" />
+            <span>📸 完成後に自動で写真アプリに保存する</span>
+          </label>
+        </div>
+        <div style="margin-top:8px;padding:8px 12px;background:#fff8e1;border-radius:8px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="chainToVideo" />
+            <span>🔗 <strong>連携モード</strong>: 画像生成成功時に自動で動画タブへ送って動画化まで実行（動画プロンプトは現在の動画タブの設定が使われます）</span>
+          </label>
+        </div>
+
+        <div id="imgApiProgress" class="progress-text"></div>
+
+        <div class="result-img-box">
+          <img id="imgApiResult" alt="生成画像がここに表示されます" />
+        </div>
+
+        <p class="note">
+          ※ サーバ側 Playwright が <strong>専用ブラウザの ChatGPT(Plus)</strong> を自動操作して画像を生成します。<br />
+          ※ 参考画像（①）があれば添付付き、無ければテキストのみ送信します。<br />
+          ※ プロンプトは上の③テキストエリアの内容を使います。<br />
+          ※ 完了まで <strong>1〜3分</strong>。専用ブラウザは閉じないでください。
+        </p>
+      </div>
+    </div>
+
+    <!-- Grok Video Tab -->
+    <div id="tab-video" class="tab-panel">
+      <div class="card">
+        <h2>① 完成画像アップロード（Grokで動かす元画像）</h2>
+        <label for="videoRefUpload">完成画像</label>
+        <input type="file" id="videoRefUpload" accept="image/*" />
+        <div class="preview-box" id="videoRefPreviewBox">
+          <img id="videoRefPreview" alt="完成画像プレビュー" />
+        </div>
+        <p class="note">ここには、ChatGPTで作った完成画像を入れる想定です。</p>
+      </div>
+
+      <div class="card">
+        <h2>② Grok用の動画条件を選ぶ</h2>
+
+        <div class="grid-3">
+          <div>
+            <label for="videoAction">動き</label>
+            <select id="videoAction">
+              <optgroup label="基本">
+                <option value="軽く手を振る">軽く手を振る</option>
+                <option value="ピースする">ピースする</option>
+                <option value="顔を少し傾ける">顔を少し傾ける</option>
+                <option value="自然に笑う">自然に笑う</option>
+                <option value="自然に立ったまま少し揺れる">軽く揺れる</option>
+                <option value="少し前に身を乗り出す">少し前に動く</option>
+                <option value="後ろに少し下がる">少し後ろに動く</option>
+                <option value="深呼吸をする">深呼吸</option>
+                <option value="ストレッチをする">ストレッチ</option>
+                <option value="伸びをする">伸びをする</option>
+              </optgroup>
+              <optgroup label="髪・しぐさ">
+                <option value="髪を耳にかける">髪を耳にかける</option>
+                <option value="髪をかき上げる">髪をかき上げる</option>
+                <option value="髪を結ぶような動き">髪を結ぶ</option>
+                <option value="服の襟元を整える">襟元を整える</option>
+                <option value="服の裾を軽く引く">裾を引く</option>
+                <option value="シャツのボタンに手をかけて少しいじる">ボタンをいじる</option>
+                <option value="頬杖をつく">頬杖</option>
+                <option value="顎に指を当てる">顎に指</option>
+                <option value="唇に指を添える">唇に指</option>
+              </optgroup>
+              <optgroup label="表情・口元">
+                <option value="ウィンクをする">ウィンク</option>
+                <option value="舌を少し出す">ベロを少し出す</option>
+                <option value="唇を尖らせてキスを送る">投げキス</option>
+                <option value="唇を軽く舐める">唇を舐める</option>
+                <option value="唇を軽く噛む">唇を噛む</option>
+                <option value="目をゆっくり閉じてまた開く">ゆっくり瞬き</option>
+                <option value="少し息を吐く">息を吐く</option>
+                <option value="頬を赤らめる">頬を赤らめる</option>
+              </optgroup>
+              <optgroup label="ハート・かわいい">
+                <option value="両手で胸の前にハートを作る">両手ハート</option>
+                <option value="指でハートを作って差し出す">指ハート</option>
+                <option value="両手で頬を挟む">両手で頬を挟む</option>
+                <option value="ピースを目の横に持ってくる">ピースを目元に</option>
+              </optgroup>
+              <optgroup label="ベッド・寝そべり">
+                <option value="ベッドの上で軽く寝返りを打つ">寝返り</option>
+                <option value="シーツを軽く引き寄せる">シーツを引き寄せる</option>
+                <option value="ベッドから起き上がろうとする">起き上がる</option>
+                <option value="枕に顔を埋める">枕に顔を埋める</option>
+              </optgroup>
+              <optgroup label="動的">
+                <option value="肩越しに振り返る">肩越しに振り返る</option>
+                <option value="くるりと振り返る">くるり振り返り</option>
+                <option value="椅子から立ち上がる">立ち上がる</option>
+                <option value="ストローを咥えて飲む">ストローで飲む</option>
+                <option value="飲み物を口元に運ぶ">飲み物を口元に</option>
+                <option value="スマホを少し動かすような仕草をする">スマホを動かす</option>
+                <option value="髪を後ろに払う">髪を後ろに払う</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoExpression">表情変化</label>
+            <select id="videoExpression">
+              <option value="自然なまばたきと軽い笑顔の変化">自然な笑顔</option>
+              <option value="無表情から少し笑顔になる変化">無表情から微笑む</option>
+              <option value="無表情から満面の笑みへ変化">満面の笑みへ</option>
+              <option value="カメラ目線を保ちながら自然な表情変化">カメラ目線で自然変化</option>
+              <option value="少し照れたような表情変化">少し照れる</option>
+              <option value="頬を赤らめてはにかむ表情変化">はにかみ顔</option>
+              <option value="自然な表情のまま変化を最小限にする">表情変化少なめ</option>
+              <option value="妖艶な笑みがゆっくり広がる">妖艶な笑み</option>
+              <option value="目を伏せてからゆっくり開ける">目を伏せて開ける</option>
+              <option value="ジト目から笑顔に変わる">ジト目→笑顔</option>
+              <option value="口元を緩めて唇が開く">口元が緩む</option>
+              <option value="挑発的な視線で唇を舐める">挑発的に舐める</option>
+              <option value="眠そうな表情からとろんとした笑み">眠そう→とろん</option>
+              <option value="少し驚いてから微笑む">驚き→微笑み</option>
+              <option value="ウィンクして舌を出す">ウィンク＋ベロ</option>
+              <option value="視線を逸らしてからゆっくり戻す">視線を逸らす→戻す</option>
+              <option value="潤んだ瞳でこちらをじっと見つめる">潤んだ瞳で見つめる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoHair">髪の動き</label>
+            <select id="videoHair">
+              <option value="髪が自然に少し揺れる">少し揺れる</option>
+              <option value="髪の動きは最小限にする">ほぼ動かさない</option>
+              <option value="毛先だけが自然に揺れる">毛先だけ揺れる</option>
+              <option value="顔まわりの髪がわずかに揺れる">顔まわりだけ揺れる</option>
+              <option value="風が吹いて髪が大きく流れる">風で大きく流れる</option>
+              <option value="振り向いた瞬間に髪が大きく揺れる">振り向き時に大きく揺れる</option>
+              <option value="髪を耳にかける動きで揺れる">耳にかける動きで揺れる</option>
+              <option value="髪をかき上げる動きで大きく揺れる">かき上げで大きく揺れる</option>
+              <option value="髪が顔にかかってから払う動き">顔にかかって払う</option>
+              <option value="ふわっと舞うようにスローに揺れる">ふわっと舞う</option>
+              <option value="水滴がついた濡れ髪が揺れる">濡れ髪が揺れる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoCloth">服の動き</label>
+            <select id="videoCloth">
+              <option value="服が自然にわずかに揺れる">少し揺れる</option>
+              <option value="服の動きは最小限にする">ほぼ動かさない</option>
+              <option value="体の動きに合わせて自然に少しだけ動く">体の動きに合わせる</option>
+              <option value="風で服がふわっと揺れる">風でふわっと揺れる</option>
+              <option value="薄手の素材が体のラインに沿うように動く">体のラインに沿う</option>
+              <option value="襟元が動きで少し開く">襟元が少し開く</option>
+              <option value="スカートが動きでふわっと広がる">スカートが広がる</option>
+              <option value="服の隙間からチラッと見える瞬間">服の隙間がチラ見え</option>
+              <option value="シャツの裾がめくれ気味に揺れる">裾がめくれる</option>
+              <option value="バスタオルがずれそうで止まる">タオルがずれそう</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoCamera">カメラ動き</label>
+            <select id="videoCamera">
+              <option value="カメラは固定に近いが、スマホで撮影したような自然な微細な揺れを入れる">固定＋微揺れ</option>
+              <option value="少し手ブレ感のあるスマホ動画風にする">手ブレ風</option>
+              <option value="軽く寄るようなカメラの動き">少し寄る</option>
+              <option value="軽く引くようなカメラの動き">少し引く</option>
+              <option value="ゆっくり大きく寄っていくズームイン">大きく寄る（ズームイン）</option>
+              <option value="ゆっくり大きく引いていくズームアウト">大きく引く（ズームアウト）</option>
+              <option value="顔から下に向かってゆっくりパン">上から下にパン</option>
+              <option value="足元から上に向かってゆっくりパン">下から上にパン</option>
+              <option value="横に少し揺れる自然な動き">横に少し揺れる</option>
+              <option value="左から右に流れるパン">左右にパン</option>
+              <option value="被写体の周りを軽く回り込む">周りを回り込む</option>
+              <option value="円を描くように緩やかに動く">円を描く動き</option>
+              <option value="少し首をかしげるように傾く">少し傾く</option>
+              <option value="鏡越しの視点でほぼ固定">鏡越しで固定</option>
+              <option value="セルフィー視点で軽く動かす">セルフィー視点</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoMood">雰囲気</label>
+            <select id="videoMood">
+              <option value="作り込みすぎない、何気ない一瞬の自然なスマホ動画風">何気ない一瞬</option>
+              <option value="リアル重視の自然なセルフィー動画風">セルフィー動画風</option>
+              <option value="生活感のある自然な短尺動画風">生活感あり</option>
+              <option value="スマホで撮ったような未加工感のある動画風">未加工感あり</option>
+              <option value="生活感のある朝の柔らかい雰囲気">朝の柔らかい雰囲気</option>
+              <option value="夕方の少しノスタルジックな雰囲気">夕方ノスタルジー</option>
+              <option value="深夜の静けさのある雰囲気">深夜の静けさ</option>
+              <option value="雨の日のしっとりした雰囲気">雨の日のしっとり</option>
+              <option value="ナイトクラブのような薄暗く色気のある雰囲気">ナイトクラブ風</option>
+              <option value="ホテルの部屋の落ち着いた色気">ホテルの色気</option>
+              <option value="ベッドルームの親密な雰囲気">ベッドルーム親密</option>
+              <option value="プールサイドのリゾート感">リゾート感</option>
+              <option value="妖艶でムーディな雰囲気">妖艶ムーディ</option>
+              <option value="シネマティックで映画のワンシーン風">映画のワンシーン</option>
+              <option value="ミュージックビデオのような演出感">MV風</option>
+              <option value="グラビア撮影現場のような華やかさ">グラビア撮影風</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoLength">動画の長さ</label>
+            <select id="videoLength">
+              <option value="約2秒">約2秒</option>
+              <option value="約3秒">約3秒</option>
+              <option value="約4秒">約4秒</option>
+              <option value="約5秒">約5秒</option>
+              <option value="約6秒">約6秒</option>
+              <option value="約8秒">約8秒</option>
+              <option value="約10秒">約10秒</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoSpeed">動きの強さ</label>
+            <select id="videoSpeed">
+              <option value="動きは控えめで自然にする">控えめ</option>
+              <option value="適度に分かる程度の自然な動きにする">標準</option>
+              <option value="少し分かりやすめに動かすが不自然にはしない">やや強め</option>
+              <option value="ゆっくりとしたスローモーション風の動き">スローモーション</option>
+              <option value="テンポ良く軽快に動く">テンポ良く</option>
+              <option value="一瞬だけ素早く動いて止まる">素早く動いて止まる</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoRealism">リアルさ</label>
+            <select id="videoRealism">
+              <option value="実写感を最優先し、不自然な顔の崩れや手の破綻を避ける">実写感最優先</option>
+              <option value="自然な人間らしさを重視する">自然さ重視</option>
+              <option value="スマホで撮った本物の短い動画のように見せる">スマホ動画感重視</option>
+              <option value="映画のワンシーンのようなシネマティックな仕上がり">シネマティック</option>
+              <option value="ミュージックビデオのような演出を重視">MV風演出</option>
+              <option value="グラビア撮影のスタジオ感を重視">グラビア撮影風</option>
+              <option value="セクシーさと色気を重視">色気重視</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoLook">視線</label>
+            <select id="videoLook">
+              <option value="カメラ目線を自然に維持する">カメラ目線キープ</option>
+              <option value="少し目線を外して自然に戻す">外して戻す</option>
+              <option value="自然にカメラを見る">自然にカメラを見る</option>
+              <option value="上目遣いでカメラを見つめる">上目遣い</option>
+              <option value="流し目で誘うように見つめる">流し目</option>
+              <option value="目を伏せてからゆっくりカメラを見る">目を伏せて見る</option>
+              <option value="視線を泳がせてから戻す">視線を泳がせる</option>
+              <option value="目を細めて挑発的に見つめる">目を細める</option>
+              <option value="カメラを見て微笑んでから視線を逸らす">見る→微笑→逸らす</option>
+              <option value="横目でちらりとカメラを見る">横目でちら見</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoShake">ブレ感</label>
+            <select id="videoShake">
+              <option value="軽いスマホの手ブレ感を入れる">軽い手ブレ</option>
+              <option value="手ブレは控えめにする">手ブレ控えめ</option>
+              <option value="ほぼブレなしで安定させる">ほぼブレなし</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="videoUseType">生成イメージ</label>
+            <select id="videoUseType">
+              <option value="1枚の画像を自然に短く動かしたような動画にする">画像を自然に動かす</option>
+              <option value="実在するスマホ短尺動画のように見える仕上がりにする">実写短尺動画風</option>
+              <option value="SNSのリール動画として映える短尺仕上がり">SNSリール風</option>
+              <option value="シネマティックな映画のワンシーン風">シネマティック</option>
+              <option value="ミュージックビデオの一場面風">MV風</option>
+              <option value="グラビア・モデル撮影の動画風">グラビア動画風</option>
+              <option value="ASMRや日常Vlogのような自然な動画風">Vlog風</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label for="videoExtra">追加条件</label>
+          <input type="text" id="videoExtra" placeholder="例：顔は崩さない、手は自然に、背景は大きく動かさない、まばたきは控えめに" />
+        </div>
+
+        <div style="margin-top:16px;padding:12px;background:#f0f4ff;border-radius:10px;">
+          <label style="font-weight:600;">💾 プリセット（複数保存可。クリックで呼出、× で削除）</label>
+          <div class="btn-row" style="margin-top:8px;">
+            <input type="text" id="vidPresetName" placeholder="プリセット名（例：ベッドで寝そべりウィンク）" style="flex:1;min-width:200px;padding:6px 10px;" />
+            <button class="action blue" onclick="saveVideoPreset()">💾 現在の設定を新規保存</button>
+            <button class="action gray" onclick="exportVideoPresets()" title="JSONで全プリセット書き出し">📤 書出</button>
+            <button class="action gray" onclick="document.getElementById('vidPresetImportInput').click()" title="JSONから取り込み">📥 取込</button>
+            <input type="file" id="vidPresetImportInput" accept="application/json" style="display:none;" onchange="importVideoPresets(event)" />
+          </div>
+          <div id="vidPresetList" class="preset-list" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="action primary" onclick="generateVideoPrompt()">Grok用プロンプト生成</button>
+          <button class="action blue" onclick="copyText('videoOutput')">コピー</button>
+          <button class="action gray" onclick="downloadText('videoOutput','grok_video_prompt.txt')">テキスト保存</button>
+          <button class="action gray" onclick="resetVideoForm()">リセット</button>
+          <button class="action" style="background:#9b59b6;color:#fff;" onclick="randomizeVideoForm()" title="全プルダウンをランダム選択">🎲 おまかせ</button>
+        </div>
+
+        <div id="videoStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <h2>③ Grok用プロンプト</h2>
+        <textarea id="videoOutput" placeholder="ここにGrok用の動画化プロンプトが表示されます"></textarea>
+        <div class="mini-note">
+          上の「Grok用プロンプト生成」でテキストを作ったら、Grok のチャットに貼って使えます。
+          下の「動画を生成する」を押せば、専用ブラウザの Grok を自動操作して動画化します。
+        </div>
+      </div>
+
+      <!-- 実動画生成 -->
+      <div class="card result-card">
+        <h2>④ Grokで動画を生成する</h2>
+
+        <div class="btn-row">
+          <button class="action danger" onclick="runVideoGeneration()">動画を生成する</button>
+          <a id="videoDownloadLink" class="button-link dl disabled" target="_blank" rel="noopener">💾 ダウンロード</a>
+          <button class="action primary" id="videoSaveToPhotosBtn" onclick="saveVideoToPhotos()" disabled>📸 写真アプリに保存</button>
+        </div>
+        <div style="margin-top:8px;padding:8px 12px;background:#e7f5ee;border-radius:8px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="videoAutoSaveToPhotos" checked onchange="saveBoolPref('autoSaveVideoToPhotos', this.checked)" />
+            <span>📸 <strong>完成後に自動で写真アプリに保存する</strong>（macOS Photos.app）</span>
+          </label>
+        </div>
+
+        <div id="videoApiProgress" class="progress-text"></div>
+
+        <div class="result-video-box">
+          <video id="videoApiResult" controls playsinline></video>
+        </div>
+
+        <p class="note">
+          ※ サーバ側 Playwright が <strong>専用ブラウザの Grok(SuperGrok)</strong> を自動操作して動画化します。<br />
+          ※ 上の①にアップロードした完成画像を image-to-video で送信します。<br />
+          ※ プロンプトは上の③テキストエリアの内容を使います。<br />
+          ※ 完了まで <strong>2〜6分</strong>。専用ブラウザは閉じないでください。
+        </p>
+      </div>
+    </div>
+
+    <!-- 🎯 リサーチタブ -->
+    <div id="tab-research" class="tab-panel">
+      <div class="card">
+        <h2>🔗 リール URL から抽出 → 新規プロンプト生成</h2>
+        <p class="note">
+          Instagram リールの URL を貼ると、ログイン済セッションで <strong>公開メタデータのみ</strong>を取得し、
+          ChatGPT が「シーン・服装ジャンル・色気度・カメラスタイル」等を<strong>抽象化</strong>します。<br>
+          動画ファイルや原文は出力に含まれません。生成される画像/動画プロンプトは<strong>完全新規・オリジナル</strong>です（合法）。<br>
+          ※ 事前に <code>/api/instagram-setup</code> から Instagram にログイン済みである必要があります。
+        </p>
+        <div class="btn-row" style="margin-top:12px;flex-wrap:wrap;">
+          <input type="text" id="reelUrlInput" placeholder="https://www.instagram.com/reel/XXXXXXX/" style="flex:1;min-width:280px;padding:8px 10px;font-family:monospace;" />
+          <button class="action primary" onclick="analyzeReelUrl()">🔗 URL を解析</button>
+          <button class="action gray" onclick="openInstagramSetup()" title="専用ブラウザを開く">🤖 IGログイン用ブラウザを開く</button>
+          <button class="action gray" onclick="checkInstagramLogin()" title="ログイン状態を確認">🔍 ログイン状態を確認</button>
+        </div>
+        <div id="reelAnalyzeStatus" class="status"></div>
+        <div id="igLoginStatus" class="key-status" style="font-weight:400;margin-top:6px;"></div>
+        <div id="reelAnalyzeResult" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>📊 キャプション構造解析</h2>
+        <p class="note">他人のキャプションをそのまま使うと shadowban や著作権リスクあり。<strong>「構造」だけ抽出して中身は ChatGPT で新規生成</strong>すれば合法的に当たりパターンを再現できます。</p>
+        <div style="margin-top:12px;">
+          <label for="capAnalyzeInput">分析したいキャプションを貼り付け（参考にしたい既存投稿のキャプション）</label>
+          <textarea id="capAnalyzeInput" rows="6" placeholder="Instagram から構造を学びたい既存キャプションを貼り付け..." style="width:100%;padding:8px;border-radius:6px;border:1px solid #ccc;font-family:inherit;"></textarea>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="action primary" onclick="analyzeCaption()">📊 構造を解析</button>
+          <button class="action gray" onclick="clearCapAnalyzer()">クリア</button>
+        </div>
+        <div id="capAnalyzeStatus" class="status"></div>
+        <div id="capAnalyzeResult" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>🪄 構造ベース 新規キャプション生成</h2>
+        <p class="note">解析した構造（または保存済み構造）を使って、<strong>自分の動画用に完全新規のキャプション</strong>を生成。中身は引用しません。</p>
+        <div style="margin-top:12px;">
+          <label>使う構造</label>
+          <select id="capStructPicker" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ccc;">
+            <option value="">— 上で解析した構造 or 保存済み構造から選択 —</option>
+          </select>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="capContentPrompt">あなたのコンテンツ内容（自然文）</label>
+          <textarea id="capContentPrompt" rows="3" placeholder="例: 夜のコンビニ前で自然な笑顔のリアルな写真。20代女性、カジュアルな服装" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ccc;"></textarea>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="action primary" onclick="generateFromStructure()">🪄 新規キャプション生成</button>
+        </div>
+        <div id="capGenStatus" class="status"></div>
+        <div id="capGenResult" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>🎵 音源リファレンスノート</h2>
+        <p class="note">
+          <strong>合法運用について:</strong> Instagram のリールで使われている音源を「自分の動画に直接コピー」するのは著作権違反です。<br>
+          このノートは、<strong>気に入った音源の audio_id・曲名・印象</strong>をメモして、<strong>自分の投稿時に Instagram のリールエディタ内で同じ音源を選び直す</strong>ための参照リストです。Instagram の音楽ライセンス内で使えば合法。
+        </p>
+        <div class="btn-row" style="margin-top:12px;flex-wrap:wrap;">
+          <input type="text" id="audioRefTitle" placeholder="曲名（必須）" style="flex:2;min-width:160px;padding:6px 10px;" />
+          <input type="text" id="audioRefArtist" placeholder="アーティスト名" style="flex:2;min-width:140px;padding:6px 10px;" />
+          <input type="text" id="audioRefId" placeholder="audio_id（IGリール画面の「♪」から）" style="flex:1;min-width:140px;padding:6px 10px;" />
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="audioRefVibe" placeholder="印象タグ（カンマ区切り: スロー,エモい,夜,大人 等）" style="flex:2;min-width:200px;padding:6px 10px;" />
+          <input type="text" id="audioRefUrl" placeholder="参考リール URL（任意）" style="flex:2;min-width:160px;padding:6px 10px;" />
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <input type="text" id="audioRefNote" placeholder="メモ（自由記述、500文字まで）" style="flex:1;padding:6px 10px;" />
+          <button class="action blue" onclick="saveAudioRef()">💾 メモ追加</button>
+        </div>
+        <div id="audioRefStatus" class="status"></div>
+        <div id="audioRefList" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- 📚 履歴タブ -->
+    <div id="tab-history" class="tab-panel">
+      <div class="card">
+        <h2>📚 生成履歴</h2>
+        <div class="btn-row">
+          <button class="action primary" onclick="reloadHistory()">🔄 再読み込み</button>
+          <select id="historyTypeFilter" onchange="reloadHistory()" style="padding:6px 10px;">
+            <option value="">すべて</option>
+            <option value="image">🎨 画像のみ</option>
+            <option value="video">🎬 動画のみ</option>
+          </select>
+          <span id="historyCount" class="key-status" style="font-weight:400;"></span>
+        </div>
+        <div id="historyStatus" class="status"></div>
+        <div id="historyStats" class="stats-card"></div>
+        <div id="historyList" class="history-grid"></div>
+        <p class="note" style="margin-top:16px;">
+          ※ 全ての生成画像/動画は <code>ai_prompt_generator_site/history/</code> に自動保存されます。<br />
+          ※ プロンプト復元は対応するタブの「③ プロンプト」テキストエリアに復元されます。
+        </p>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      ※ このHTMLは「プロンプト生成サイト」です。  
+      ChatGPTやGrokへの自動連携はしていません。必要なら次に
+      <strong>「ChatGPT送信用UI」「履歴保存」「プリセット保存」「Xserver向け強化版」</strong>
+      も作れます。
+    </p>
+  </div>
+
+  <script>
+    // Tabs
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+
+        tabButtons.forEach(b => b.classList.remove("active"));
+        tabPanels.forEach(p => p.classList.remove("active"));
+
+        btn.classList.add("active");
+        document.getElementById(target).classList.add("active");
+      });
+    });
+
+    // Image preview helper
+    function setupImagePreview(inputId, previewBoxId, previewImgId) {
+      const input = document.getElementById(inputId);
+      const previewBox = document.getElementById(previewBoxId);
+      const previewImg = document.getElementById(previewImgId);
+
+      input.addEventListener("change", function () {
+        const file = this.files[0];
+        if (!file) {
+          previewBox.style.display = "none";
+          previewImg.src = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          previewBox.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    setupImagePreview("imageRefUpload", "imageRefPreviewBox", "imageRefPreview");
+    setupImagePreview("videoRefUpload", "videoRefPreviewBox", "videoRefPreview");
+
+    function val(id) {
+      return document.getElementById(id).value;
+    }
+
+    function setStatus(id, text) {
+      document.getElementById(id).textContent = text;
+      setTimeout(() => {
+        document.getElementById(id).textContent = "";
+      }, 2500);
+    }
+
+    function generateImagePrompt() {
+      const situation = val("imgSituation");
+      const pose = val("imgPose");
+      const motion = val("imgMotion");
+      const expression = val("imgExpression");
+      const clothing = val("imgClothing");
+      const womanOutfit = val("imgWomanOutfit");
+      const camera = val("imgCamera");
+      const distance = val("imgDistance");
+      const lighting = val("imgLighting");
+      const style = val("imgStyle");
+      const ratio = val("imgRatio");
+      const focus = val("imgFocus");
+      const useType = val("imgUseType");
+      const extra = val("imgExtra").trim();
+
+      const prompt = `アップロード画像の人物を参考にして、人物の顔立ち・髪型・体型・全体の雰囲気をできるだけ自然に保ちながら再現してください。
+
+【用途】
+${useType}
+
+【シチュエーション】
+${situation}
+
+【ポーズ】
+${pose}
+
+【動き】
+${motion}
+
+【表情】
+${expression}
+
+【服装】
+${clothing}${womanOutfit ? `\n\n【女性服装の詳細】\n${womanOutfit}` : ''}
+
+【カメラアングル】
+${camera}
+
+【カメラ距離】
+${distance}
+
+【ライティング】
+${lighting}
+
+【画像サイズ】
+${ratio}
+
+【仕上がり】
+${style}
+
+【重視する点】
+${focus}
+
+【重要条件】
+・アップロード画像の人物の印象を自然に維持する
+・顔、髪型、体型、雰囲気を大きく変えすぎない
+・背景は選択したシチュエーションに自然に合うようにする
+・光の当たり方と影を自然に合わせる
+・スマホで撮ったような自然なリアル感を出す
+・作り込みすぎず、何気ない一瞬のような写真にする
+・手や指や顔の崩れを避ける
+・不自然なAI感、過剰な美肌、プラスチックのような肌感を避ける
+・実写と見分けがつかないレベルのフォトリアルな質感にする
+
+【追加条件】
+${extra || "特になし"}
+
+【ネガティブ要素】
+アニメ風、イラスト風、3DCG感、過度な加工、顔の崩れ、手の破綻、指の本数ミス、不自然な歯、不自然な目、不自然な影、背景の違和感、極端なポーズ、過剰な美肌、人工的すぎる質感、低画質、ぼやけすぎ`;
+
+      document.getElementById("imageOutput").value = prompt;
+      setStatus("imageStatus", "ChatGPT用プロンプトを生成しました");
+    }
+
+    function generateVideoPrompt() {
+      const action = val("videoAction");
+      const expression = val("videoExpression");
+      const hair = val("videoHair");
+      const cloth = val("videoCloth");
+      const camera = val("videoCamera");
+      const mood = val("videoMood");
+      const length = val("videoLength");
+      const speed = val("videoSpeed");
+      const realism = val("videoRealism");
+      const look = val("videoLook");
+      const shake = val("videoShake");
+      const useType = val("videoUseType");
+      const extra = val("videoExtra").trim();
+
+      const prompt = `この画像を元に、人物が自然に少し動くリアルな短い動画を作成してください。
+
+【生成イメージ】
+${useType}
+
+【動画の長さ】
+${length}
+
+【人物の動き】
+${action}
+
+【表情変化】
+${expression}
+
+【視線】
+${look}
+
+【髪の動き】
+${hair}
+
+【服の動き】
+${cloth}
+
+【カメラ動き】
+${camera}
+
+【ブレ感】
+${shake}
+
+【動きの強さ】
+${speed}
+
+【雰囲気】
+${mood}
+
+【リアルさ】
+${realism}
+
+【重要条件】
+・元画像の人物の顔立ち、髪型、体型、服装、雰囲気を自然に維持する
+・動きは短く自然にし、不自然に大きく動かしすぎない
+・スマホで撮影したようなリアルな短尺動画の質感にする
+・顔の崩れ、手の破綻、背景の不自然な変形を避ける
+・まばたき、表情変化、髪や服の揺れは控えめで自然にする
+・背景は大きく変形させず、元画像の雰囲気を保つ
+・作り込みすぎず、何気ない一瞬の動画のように見せる
+・実写感を最優先する
+
+【追加条件】
+${extra || "特になし"}
+
+【避けたいこと】
+顔の崩れ、不自然な手の動き、不自然な口の動き、過剰な揺れ、背景の歪み、アニメ風、CG風、強すぎる表情変化、不自然なカメラワーク`;
+
+      document.getElementById("videoOutput").value = prompt;
+      setStatus("videoStatus", "Grok用プロンプトを生成しました");
+    }
+
+    function copyText(targetId) {
+      const area = document.getElementById(targetId);
+      if (!area.value.trim()) {
+        alert("先にプロンプトを生成してください。");
+        return;
+      }
+
+      area.select();
+      area.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      alert("コピーしました。");
+    }
+
+    function downloadText(targetId, filename) {
+      const text = document.getElementById(targetId).value;
+      if (!text.trim()) {
+        alert("先にプロンプトを生成してください。");
+        return;
+      }
+
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    /* =====================================================
+       🎯 リサーチタブ — リールURL解析・キャプション構造解析・構造ベース生成・音源メモ
+       ===================================================== */
+    let lastAnalyzedStructure = null; // 直前に解析した構造を保持
+    let lastReelAnalysis = null;      // 直前に解析したリールの抽象化結果
+
+    async function openInstagramSetup() {
+      setProgress("reelAnalyzeStatus", "🤖 Instagram 専用ブラウザを起動中...", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/instagram-setup", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress("reelAnalyzeStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        // setup() は単にブラウザを開いただけ。実際のログイン状態は cookie で判定
+        if (data.loggedIn) {
+          setProgress("reelAnalyzeStatus", "✅ 既にログイン済みです。URL を貼って解析できます。", "ok");
+        } else {
+          setProgress(
+            "reelAnalyzeStatus",
+            "🤖 専用 Chromium を開きました。そちらでログインしてください。完了したら「🔍 ログイン状態を確認」を押してください",
+            "busy"
+          );
+        }
+        renderIgLoginStatus(data.loggedIn);
+      } catch (e) {
+        setProgress("reelAnalyzeStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    async function checkInstagramLogin() {
+      setProgress("reelAnalyzeStatus", "🔍 ログイン状態を確認中...", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/instagram-status");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress("reelAnalyzeStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        if (!data.started) {
+          setProgress("reelAnalyzeStatus", "🤖 まず「🤖 IGログイン用ブラウザを開く」を押してください", "ng");
+          renderIgLoginStatus(false);
+          return;
+        }
+        if (data.loggedIn) {
+          setProgress("reelAnalyzeStatus", "✅ ログイン済み。URL を貼って解析できます。", "ok");
+        } else {
+          setProgress("reelAnalyzeStatus", "❌ まだ未ログインです。専用 Chromium ウィンドウでログインを完了してください", "ng");
+        }
+        renderIgLoginStatus(data.loggedIn);
+      } catch (e) {
+        setProgress("reelAnalyzeStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    function renderIgLoginStatus(loggedIn) {
+      const el = document.getElementById("igLoginStatus");
+      if (!el) return;
+      el.textContent = loggedIn ? "🟢 IG: ログイン済み" : "🔴 IG: 未ログイン";
+      el.style.color = loggedIn ? "#1a8754" : "#c1272d";
+    }
+
+    async function analyzeReelUrl() {
+      const url = document.getElementById("reelUrlInput").value.trim();
+      if (!url) { setProgress("reelAnalyzeStatus", "❌ URL を入力してください", "ng"); return; }
+      if (!/instagram\.com/i.test(url)) { setProgress("reelAnalyzeStatus", "❌ Instagram の URL のみ対応", "ng"); return; }
+      setProgress("reelAnalyzeStatus", "🔗 メタデータ取得中... (10〜30秒、Instagram ブラウザが動きます)", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/analyze-reel-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setProgress("reelAnalyzeStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        lastReelAnalysis = data;
+        renderReelAnalysis(data);
+        setProgress("reelAnalyzeStatus", "✅ 抽象化完了。下のボタンから画像/動画タブへ送れます。", "ok");
+      } catch (e) {
+        setProgress("reelAnalyzeStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    function renderReelAnalysis(data) {
+      const a = data.abstracted || {};
+      const out = document.getElementById("reelAnalyzeResult");
+      const tagThemes = (a.tagThemes || []).map(escapeHtml).join(", ") || "—";
+      const spice = a.spiceLevel != null ? `${a.spiceLevel}/10` : "—";
+      out.innerHTML = `
+        <div style="padding:14px;background:#fff8e1;border-radius:10px;border:1px solid #ffe082;">
+          <div style="font-size:11px;color:#666;margin-bottom:8px;">
+            <a href="${escapeHtml(data.sourceUrl || '')}" target="_blank" rel="noopener">🔗 元リール</a>
+            ${data.author ? " · 投稿者 @" + escapeHtml(data.author) : ""}
+            ${data.audioLabel ? " · 🎵 " + escapeHtml(data.audioLabel) : ""}
+            · タグ ${data.hashtagCount || 0}個
+          </div>
+          <h3 style="margin:0 0 10px;font-size:14px;">🧬 抽象化された雰囲気</h3>
+          <table style="font-size:12px;width:100%;border-collapse:collapse;">
+            <tr><td style="padding:4px 8px;color:#666;width:30%;">シーン</td><td>${escapeHtml(a.scene || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">被写体ムード</td><td>${escapeHtml(a.subjectMood || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">服装ジャンル</td><td>${escapeHtml(a.outfitGenre || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">ライティング</td><td>${escapeHtml(a.lightingStyle || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">カメラ</td><td>${escapeHtml(a.cameraStyle || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">動き</td><td>${escapeHtml(a.movementHint || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">音源雰囲気</td><td>${escapeHtml(a.audioVibe || "—")}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">色気度</td><td>${spice}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;">タグテーマ</td><td>${tagThemes}</td></tr>
+          </table>
+          <h3 style="margin:14px 0 6px;font-size:14px;">🎨 画像生成プロンプト（新規・オリジナル）</h3>
+          <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px;border-radius:6px;font-size:12px;border:1px solid #e0e0e0;">${escapeHtml(a.imagePromptDraft || "—")}</pre>
+          <h3 style="margin:14px 0 6px;font-size:14px;">🎬 動画化プロンプト（新規・オリジナル）</h3>
+          <pre style="white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px;border-radius:6px;font-size:12px;border:1px solid #e0e0e0;">${escapeHtml(a.videoPromptDraft || "—")}</pre>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="action primary" onclick="sendReelPromptToImage()">🎨 この画像プロンプトを画像タブへ</button>
+            <button class="action primary" onclick="sendReelPromptToVideo()">🎬 この動画プロンプトを動画タブへ</button>
+            <button class="action gray" onclick="saveReelAudioRef()">🎵 音源メモに保存</button>
+          </div>
+          <p style="font-size:10px;color:#888;margin-top:10px;border-top:1px solid #eee;padding-top:8px;">
+            ⚖️ ${escapeHtml(data.legalNotice || "")}
+          </p>
+        </div>
+      `;
+    }
+
+    function sendReelPromptToImage() {
+      if (!lastReelAnalysis || !lastReelAnalysis.abstracted) return;
+      const prompt = lastReelAnalysis.abstracted.imagePromptDraft || "";
+      document.getElementById("imageOutput").value = prompt;
+      document.querySelector('.tab-btn[data-tab="tab-image"]').click();
+      setStatus("imageStatus", "📥 リサーチタブからプロンプトを送りました（画像生成ボタンを押してください）");
+    }
+
+    function sendReelPromptToVideo() {
+      if (!lastReelAnalysis || !lastReelAnalysis.abstracted) return;
+      const prompt = lastReelAnalysis.abstracted.videoPromptDraft || "";
+      document.getElementById("videoOutput").value = prompt;
+      document.querySelector('.tab-btn[data-tab="tab-video"]').click();
+      setStatus("videoStatus", "📥 リサーチタブからプロンプトを送りました（動画生成ボタンを押してください）");
+    }
+
+    function saveReelAudioRef() {
+      if (!lastReelAnalysis) return;
+      // フォームに自動入力して、ユーザーが確認・追加できるように
+      const audioLabel = lastReelAnalysis.audioLabel || "";
+      // "Original audio" / "♪ Artist - Song" の解析（ベストエフォート）
+      const m = audioLabel.match(/^(.+?)\s*[—\-·・]\s*(.+)$/);
+      document.getElementById("audioRefTitle").value = m ? m[2].trim() : audioLabel;
+      document.getElementById("audioRefArtist").value = m ? m[1].trim() : "";
+      document.getElementById("audioRefUrl").value = lastReelAnalysis.sourceUrl || "";
+      const a = lastReelAnalysis.abstracted || {};
+      document.getElementById("audioRefVibe").value = [a.audioVibe, a.subjectMood].filter(Boolean).join(", ");
+      document.getElementById("audioRefNote").value = `${a.scene || ""} / ${a.lightingStyle || ""}`.replace(/^\s*\/\s*|\s*\/\s*$/g, "");
+      // 自動的に保存ではなく、フォームを埋めるだけ。ユーザーが「💾 メモ追加」を押す
+      document.getElementById("audioRefTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+      setProgress("audioRefStatus", "✏️ 音源情報をフォームに転記しました。確認して「💾 メモ追加」を押してください。", "ok");
+    }
+
+
+    async function analyzeCaption() {
+      const caption = document.getElementById("capAnalyzeInput").value.trim();
+      if (!caption) { setProgress("capAnalyzeStatus", "❌ キャプションを貼り付けてください", "ng"); return; }
+      setProgress("capAnalyzeStatus", "📊 解析中...", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/analyze-caption", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ caption }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setProgress("capAnalyzeStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        lastAnalyzedStructure = data.structural;
+        renderAnalyzeResult(data);
+        await refreshCapStructPicker();
+        document.getElementById("capStructPicker").value = "__last_analyzed__";
+        setProgress("capAnalyzeStatus", "✅ 解析完了。下の生成セクションから使えます。", "ok");
+      } catch (e) {
+        setProgress("capAnalyzeStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    function renderAnalyzeResult(data) {
+      const m = data.mechanical || {};
+      const s = data.structural || {};
+      const tagsByLang = (s.hashtagComposition && s.hashtagComposition.language) || "?";
+      const html = `
+        <div style="padding:12px;background:#f7f7fb;border-radius:8px;">
+          <h3 style="margin:0 0 8px;font-size:14px;">📐 機械的指標</h3>
+          <div style="font-size:12px;color:#444;">
+            文字数 <b>${m.charCount}</b> / 行数 <b>${m.lineCount}</b> /
+            絵文字 <b>${m.emojiCount}</b>個 (${m.emojiDensity}%) / ハッシュタグ <b>${m.hashtagCount}</b>個
+          </div>
+          <h3 style="margin:14px 0 8px;font-size:14px;">🧬 構造（中身は抽象化済）</h3>
+          <div style="font-size:12px;color:#222;line-height:1.6;">
+            <div>🪝 <b>フック型:</b> ${escapeHtml(s.hookType || "—")}</div>
+            <div>🪝 <b>フックパターン:</b> ${escapeHtml(s.hookPattern || "—")}</div>
+            <div>📖 <b>本文展開:</b> ${escapeHtml(s.bodyStructure || "—")}</div>
+            <div>📣 <b>CTA:</b> ${escapeHtml(s.ctaType || "—")}</div>
+            <div>🎭 <b>トーン:</b> ${escapeHtml(s.tone || "—")}</div>
+            <div>📝 <b>改行スタイル:</b> ${escapeHtml(s.lineBreakStyle || "—")}</div>
+            <div>🏷️ <b>タグ構成:</b> big ${(s.hashtagComposition?.big)||0} / niche ${(s.hashtagComposition?.niche)||0} / brand ${(s.hashtagComposition?.brand)||0} (言語: ${tagsByLang})</div>
+            <div>✨ <b>特徴的要素:</b> ${(s.characteristicElements || []).map(escapeHtml).join(", ") || "—"}</div>
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <input type="text" id="capStructName" placeholder="構造に名前をつけて保存（例: 親しみ系・夜エモい）" style="flex:1;min-width:200px;padding:6px 10px;" />
+            <button class="action blue" onclick="saveCapStructure()">💾 構造を保存</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("capAnalyzeResult").innerHTML = html;
+    }
+
+    function clearCapAnalyzer() {
+      document.getElementById("capAnalyzeInput").value = "";
+      document.getElementById("capAnalyzeResult").innerHTML = "";
+      lastAnalyzedStructure = null;
+      setProgress("capAnalyzeStatus", "", "");
+    }
+
+    async function saveCapStructure() {
+      const name = (document.getElementById("capStructName").value || "").trim();
+      if (!name) { alert("構造名を入力してください"); return; }
+      if (!lastAnalyzedStructure) { alert("解析結果がありません"); return; }
+      try {
+        const res = await fetch(SERVER_BASE + "/api/caption-structures", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, structure: lastAnalyzedStructure }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          alert("保存失敗: " + (data.error || res.statusText));
+          return;
+        }
+        await refreshCapStructPicker();
+        document.getElementById("capStructPicker").value = name;
+        setProgress("capAnalyzeStatus", `✅ 構造「${name}」を保存しました`, "ok");
+      } catch (e) {
+        alert("エラー: " + e.message);
+      }
+    }
+
+    async function refreshCapStructPicker() {
+      try {
+        const res = await fetch(SERVER_BASE + "/api/caption-structures");
+        const data = await res.json();
+        const items = data.items || {};
+        const picker = document.getElementById("capStructPicker");
+        const current = picker.value;
+        picker.innerHTML = '<option value="">— 構造を選択 —</option>';
+        if (lastAnalyzedStructure) {
+          const opt = document.createElement("option");
+          opt.value = "__last_analyzed__";
+          opt.textContent = "🆕 上で解析した構造";
+          picker.appendChild(opt);
+        }
+        for (const name of Object.keys(items).sort()) {
+          const opt = document.createElement("option");
+          opt.value = "saved:" + name;
+          opt.textContent = "💾 " + name;
+          picker.appendChild(opt);
+        }
+        if (current) picker.value = current;
+      } catch (_e) {}
+    }
+
+    async function generateFromStructure() {
+      const sel = document.getElementById("capStructPicker").value;
+      const contentPrompt = document.getElementById("capContentPrompt").value.trim();
+      if (!sel) { setProgress("capGenStatus", "❌ 構造を選択してください", "ng"); return; }
+      if (!contentPrompt) { setProgress("capGenStatus", "❌ コンテンツ内容を記入してください", "ng"); return; }
+
+      let structure = null;
+      if (sel === "__last_analyzed__") {
+        structure = lastAnalyzedStructure;
+      } else if (sel.startsWith("saved:")) {
+        try {
+          const res = await fetch(SERVER_BASE + "/api/caption-structures");
+          const data = await res.json();
+          structure = data.items[sel.slice(6)];
+        } catch (_e) {}
+      }
+      if (!structure) { setProgress("capGenStatus", "❌ 構造取得失敗", "ng"); return; }
+
+      setProgress("capGenStatus", "🪄 生成中...", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/generate-caption-from-structure", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ structure, contentPrompt }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setProgress("capGenStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        const fullText = `${data.caption || ""}\n\n${(data.hashtags || []).join(" ")}`;
+        const out = document.getElementById("capGenResult");
+        out.innerHTML = `
+          <div style="padding:12px;background:#fff8e1;border-radius:8px;">
+            <pre style="white-space:pre-wrap;font-family:inherit;margin:0;font-size:13px;">${escapeHtml(fullText)}</pre>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="action blue" onclick='navigator.clipboard.writeText(${JSON.stringify(fullText)});setProgress("capGenStatus","📋 コピーしました","ok")'>📋 コピー</button>
+            </div>
+          </div>
+        `;
+        setProgress("capGenStatus", "✅ 生成完了", "ok");
+      } catch (e) {
+        setProgress("capGenStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    /* 音源リファレンスノート */
+    async function reloadAudioRefs() {
+      const list = document.getElementById("audioRefList");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/audio-refs");
+        const data = await res.json();
+        const items = data.items || [];
+        if (!items.length) {
+          list.innerHTML = '<p style="color:#666;font-size:12px;">音源メモはまだありません。気になる音源を見つけたら、Instagram のリール画面で「♪」をタップして表示される情報を上のフォームに入れて保存。</p>';
+          return;
+        }
+        list.innerHTML = items.map(it => `
+          <div style="padding:10px 12px;background:#f7f7fb;border-radius:8px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;font-size:14px;">🎵 ${escapeHtml(it.title)}${it.artist ? " — " + escapeHtml(it.artist) : ""}</div>
+                <div style="font-size:11px;color:#666;margin-top:2px;">
+                  ${it.audioId ? "ID: <code>" + escapeHtml(it.audioId) + "</code> · " : ""}
+                  ${(it.vibe || []).length ? "印象: " + it.vibe.map(v => "<span style=\"background:#e3eaff;padding:1px 6px;border-radius:10px;font-size:10px;\">" + escapeHtml(v) + "</span>").join(" ") : ""}
+                </div>
+                ${it.note ? `<div style="font-size:11px;color:#444;margin-top:4px;">📝 ${escapeHtml(it.note)}</div>` : ""}
+                ${it.instagramUrl ? `<div style="margin-top:4px;"><a href="${escapeHtml(it.instagramUrl)}" target="_blank" rel="noopener" style="font-size:11px;">参考リール →</a></div>` : ""}
+              </div>
+              <div>
+                <button class="action gray" onclick='deleteAudioRef(${JSON.stringify(it.id)})' style="font-size:11px;padding:4px 8px;">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (e) {
+        list.innerHTML = '<p style="color:#c00;">取得失敗: ' + escapeHtml(e.message || e) + '</p>';
+      }
+    }
+
+    async function saveAudioRef() {
+      const title = document.getElementById("audioRefTitle").value.trim();
+      if (!title) { setProgress("audioRefStatus", "❌ 曲名は必須です", "ng"); return; }
+      const payload = {
+        title,
+        artist: document.getElementById("audioRefArtist").value.trim(),
+        audioId: document.getElementById("audioRefId").value.trim(),
+        instagramUrl: document.getElementById("audioRefUrl").value.trim(),
+        vibe: document.getElementById("audioRefVibe").value.split(",").map(s => s.trim()).filter(Boolean),
+        note: document.getElementById("audioRefNote").value.trim(),
+      };
+      try {
+        const res = await fetch(SERVER_BASE + "/api/audio-refs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) { setProgress("audioRefStatus", "❌ " + (data.error || res.statusText), "ng"); return; }
+        // 入力欄クリア
+        ["audioRefTitle","audioRefArtist","audioRefId","audioRefUrl","audioRefVibe","audioRefNote"].forEach(id => document.getElementById(id).value = "");
+        setProgress("audioRefStatus", "✅ メモを追加しました", "ok");
+        reloadAudioRefs();
+      } catch (e) {
+        setProgress("audioRefStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    async function deleteAudioRef(id) {
+      if (!confirm("このメモを削除しますか？")) return;
+      try {
+        const res = await fetch(SERVER_BASE + "/api/audio-refs/" + encodeURIComponent(id), { method: "DELETE" });
+        if (!res.ok) { alert("削除失敗"); return; }
+        reloadAudioRefs();
+      } catch (e) { alert("エラー: " + e.message); }
+    }
+
+    // リサーチタブ表示時に自動ロード
+    document.addEventListener("DOMContentLoaded", () => {
+      const btn = document.querySelector('.tab-btn[data-tab="tab-research"]');
+      if (btn) btn.addEventListener("click", async () => {
+        refreshCapStructPicker();
+        reloadAudioRefs();
+        // 起動済みならログイン状態を取得して表示
+        try {
+          const res = await fetch(SERVER_BASE + "/api/instagram-status");
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.started) renderIgLoginStatus(!!data.loggedIn);
+        } catch (_e) {}
+      });
+    });
+
+    /* =====================================================
+       💾 プリセット保存・呼出（localStorage）
+       ===================================================== */
+    const PRESET_KEY_IMAGE = "reel_image_presets_v1";
+    const PRESET_KEY_VIDEO = "reel_video_presets_v1";
+    const IMAGE_PRESET_FIELDS = [
+      "imgSituation","imgPose","imgMotion","imgExpression","imgClothing","imgWomanOutfit",
+      "imgCamera","imgDistance","imgLighting","imgStyle","imgRatio","imgFocus","imgUseType","imgExtra"
+    ];
+    const VIDEO_PRESET_FIELDS = [
+      "videoAction","videoExpression","videoHair","videoCloth","videoCamera","videoMood",
+      "videoLength","videoSpeed","videoRealism","videoLook","videoShake","videoUseType","videoExtra"
+    ];
+
+    function loadAllPresets(key) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(key) || "{}");
+        // 旧形式 (値が直接フィールド辞書) を新形式 ({fields, savedAt}) にマイグレーション
+        for (const name of Object.keys(obj)) {
+          if (obj[name] && !obj[name].fields) {
+            obj[name] = { fields: obj[name], savedAt: null };
+          }
+        }
+        return obj;
+      } catch (_e) { return {}; }
+    }
+    function saveAllPresets(key, obj) { localStorage.setItem(key, JSON.stringify(obj)); }
+
+    function captureFields(ids) {
+      const out = {};
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el) out[id] = el.value;
+      }
+      return out;
+    }
+    function applyFields(ids, data) {
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && data[id] !== undefined) el.value = data[id];
+      }
+    }
+    function fmtSaved(iso) {
+      if (!iso) return "";
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" }) + " " +
+               d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      } catch (_e) { return ""; }
+    }
+
+    /**
+     * プリセット一覧をチップで描画。
+     * @param listId   表示先 div ID
+     * @param key      localStorage キー
+     * @param fields   復元対象 input/select の id 配列
+     * @param statusId 状態表示先 (例: "imageStatus")
+     */
+    function renderPresetList(listId, key, fields, statusId) {
+      const list = document.getElementById(listId);
+      if (!list) return;
+      const presets = loadAllPresets(key);
+      const names = Object.keys(presets);
+      list.innerHTML = "";
+      if (!names.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "保存済みプリセットなし。プルダウンを設定して「💾 現在の設定を新規保存」で追加できます。";
+        list.appendChild(empty);
+        return;
+      }
+      // 新しい順
+      names.sort((a, b) => {
+        const sa = presets[a].savedAt || "";
+        const sb = presets[b].savedAt || "";
+        return sb.localeCompare(sa);
+      });
+      for (const name of names) {
+        const p = presets[name];
+        const chip = document.createElement("div");
+        chip.className = "preset-chip";
+        chip.innerHTML = `
+          <span class="name">${escapeHtml(name)}</span>
+          <span class="saved-at">${fmtSaved(p.savedAt)}</span>
+          <button class="delete-btn" title="削除">×</button>
+        `;
+        chip.addEventListener("click", (ev) => {
+          if (ev.target.classList.contains("delete-btn")) return;
+          applyFields(fields, p.fields || p);
+          setStatus(statusId, `📂 プリセット「${name}」を呼び出しました`);
+        });
+        chip.querySelector(".delete-btn").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!confirm(`プリセット「${name}」を削除しますか？`)) return;
+          const cur = loadAllPresets(key);
+          delete cur[name];
+          saveAllPresets(key, cur);
+          renderPresetList(listId, key, fields, statusId);
+          setStatus(statusId, `🗑️ プリセット「${name}」を削除しました`);
+        });
+        list.appendChild(chip);
+      }
+    }
+
+    function savePresetGeneric(key, fields, nameInputId, listId, statusId) {
+      const nameEl = document.getElementById(nameInputId);
+      let name = (nameEl.value || "").trim();
+      if (!name) {
+        // 自動命名: "プリセット 1" 〜 を空き番号で
+        const cur = loadAllPresets(key);
+        let n = 1;
+        while (cur[`プリセット ${n}`]) n++;
+        name = `プリセット ${n}`;
+      }
+      const cur = loadAllPresets(key);
+      if (cur[name] && !confirm(`"${name}" は既に存在します。上書きしますか？`)) return;
+      cur[name] = { fields: captureFields(fields), savedAt: new Date().toISOString() };
+      saveAllPresets(key, cur);
+      nameEl.value = "";
+      renderPresetList(listId, key, fields, statusId);
+      setStatus(statusId, `💾 プリセット「${name}」を保存しました（合計 ${Object.keys(cur).length} 件）`);
+    }
+
+    function saveImagePreset() {
+      savePresetGeneric(PRESET_KEY_IMAGE, IMAGE_PRESET_FIELDS, "imgPresetName", "imgPresetList", "imageStatus");
+    }
+    function saveVideoPreset() {
+      savePresetGeneric(PRESET_KEY_VIDEO, VIDEO_PRESET_FIELDS, "vidPresetName", "vidPresetList", "videoStatus");
+    }
+
+    /* 書出/取込 (JSON) */
+    function exportPresets(key, filename) {
+      const data = loadAllPresets(key);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function exportImagePresets() { exportPresets(PRESET_KEY_IMAGE, "image-presets.json"); }
+    function exportVideoPresets() { exportPresets(PRESET_KEY_VIDEO, "video-presets.json"); }
+
+    function importPresetsGeneric(event, key, listId, fields, statusId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const incoming = JSON.parse(reader.result);
+          if (!incoming || typeof incoming !== "object") throw new Error("JSON 形式が不正");
+          const cur = loadAllPresets(key);
+          let added = 0, replaced = 0;
+          for (const name of Object.keys(incoming)) {
+            const v = incoming[name];
+            const item = v && v.fields ? v : { fields: v, savedAt: null };
+            if (cur[name]) replaced++;
+            else added++;
+            cur[name] = item;
+          }
+          saveAllPresets(key, cur);
+          renderPresetList(listId, key, fields, statusId);
+          setStatus(statusId, `📥 取込: 新規 ${added} / 上書き ${replaced} 件`);
+        } catch (e) {
+          alert("取込失敗: " + (e.message || e));
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+    function importImagePresets(ev) {
+      importPresetsGeneric(ev, PRESET_KEY_IMAGE, "imgPresetList", IMAGE_PRESET_FIELDS, "imageStatus");
+    }
+    function importVideoPresets(ev) {
+      importPresetsGeneric(ev, PRESET_KEY_VIDEO, "vidPresetList", VIDEO_PRESET_FIELDS, "videoStatus");
+    }
+
+    // 起動時にプリセットチップを描画
+    document.addEventListener("DOMContentLoaded", () => {
+      renderPresetList("imgPresetList", PRESET_KEY_IMAGE, IMAGE_PRESET_FIELDS, "imageStatus");
+      renderPresetList("vidPresetList", PRESET_KEY_VIDEO, VIDEO_PRESET_FIELDS, "videoStatus");
+    });
+
+    /* =====================================================
+       📚 生成履歴ライブラリ
+       ===================================================== */
+    function escapeHtml(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+    function fmtDate(iso) {
+      try { return new Date(iso).toLocaleString("ja-JP"); } catch (_e) { return iso; }
+    }
+
+    async function loadHistoryStats() {
+      try {
+        const res = await fetch(SERVER_BASE + "/api/stats");
+        if (!res.ok) return;
+        const s = await res.json();
+        const el = document.getElementById("historyStats");
+        const saved = s.cost && s.cost.savedVsAPI != null ? `$${s.cost.savedVsAPI}` : "—";
+        const perItem = s.cost && s.cost.perItemUSD != null ? `$${s.cost.perItemUSD}` : "—";
+        el.innerHTML = `
+          <div class="stat"><div class="label">今月の生成数</div><div class="value">${s.monthTotal}</div><div class="sub">画像 ${s.monthImage} / 動画 ${s.monthVideo}</div></div>
+          <div class="stat green"><div class="label">1本あたりコスト</div><div class="value">${perItem}</div><div class="sub">サブスク $${s.cost.monthlySubscriptionUSD}/月 ÷ ${s.monthTotal}本</div></div>
+          <div class="stat orange"><div class="label">API 比 節約額</div><div class="value">${saved}</div><div class="sub">API直叩き想定 $${s.cost.apiEquivalentUSD} - サブスク</div></div>
+          <div class="stat"><div class="label">累計</div><div class="value">${s.total}</div><div class="sub">${s.totalSizeMB} MB</div></div>
+        `;
+      } catch (_e) {}
+    }
+
+    async function reloadHistory() {
+      const filter = document.getElementById("historyTypeFilter").value;
+      const list = document.getElementById("historyList");
+      const count = document.getElementById("historyCount");
+      list.innerHTML = '<p style="color:#666;">読み込み中…</p>';
+      count.textContent = "";
+      loadHistoryStats();
+      try {
+        const res = await fetch(SERVER_BASE + "/api/history?limit=100");
+        if (!res.ok) {
+          list.innerHTML = '<p style="color:#c00;">履歴の取得に失敗しました（サーバが起動していますか？）</p>';
+          return;
+        }
+        const data = await res.json();
+        let items = data.items || [];
+        if (filter) items = items.filter(it => it.type === filter);
+        count.textContent = `${items.length} 件`;
+        if (!items.length) {
+          list.innerHTML = '<p style="color:#666;">履歴はまだありません。画像・動画を生成すると自動的に保存されます。</p>';
+          return;
+        }
+        list.innerHTML = "";
+        for (const it of items) {
+          const card = document.createElement("div");
+          card.className = "history-card";
+          const fileUrl = SERVER_BASE + "/api/history/" + encodeURIComponent(it.id) + "/file";
+          const dlName = it.id + (it.type === "video" ? ".mp4" : ".png");
+          const mediaTag = it.type === "video"
+            ? `<video src="${fileUrl}" muted loop playsinline preload="metadata"></video>`
+            : `<img src="${fileUrl}" alt="生成画像" loading="lazy" />`;
+          const videoBtns = it.type === "video"
+            ? `<button onclick='postprocess9_16(${JSON.stringify(it.id)})' title="9:16 縦動画化">📐 9:16</button>
+               <button onclick='openBgmDialog(${JSON.stringify(it.id)})' title="BGM 付与">🎵 BGM</button>
+               <button onclick='openCaptionDialog(${JSON.stringify(it.id)})' title="テロップ焼込">💬 字幕</button>
+               <button onclick='openVoiceDialog(${JSON.stringify(it.id)})' title="ナレーション (TTS)">🎙️ 音声</button>`
+            : "";
+          const cropBtn = videoBtns;
+          const fromTag = it.processedFrom ? `<span style="font-size:10px;color:#999;">⤴︎${it.processedFrom.slice(11,17)}</span>` : "";
+          card.innerHTML = `
+            ${mediaTag}
+            <div class="meta">${it.type === "video" ? "🎬 動画" : "🎨 画像"} · ${fmtDate(it.createdAt)} · ${(it.size/1024).toFixed(0)} KB ${fromTag}</div>
+            <div class="prompt" title="${escapeHtml(it.prompt)}">${escapeHtml((it.prompt || "").slice(0, 200))}</div>
+            <div class="actions">
+              <button onclick='useHistoryPrompt(${JSON.stringify(it).replace(/'/g, "&#39;")})'>📝 使う</button>
+              <a href="${fileUrl}" download="${dlName}" title="ダウンロード">⬇️</a>
+              <button onclick='saveHistoryToPhotos(${JSON.stringify(it).replace(/'/g, "&#39;")})' title="写真.app に保存">📸</button>
+              <button onclick='generateCaption(${JSON.stringify(it.id)})' title="キャプション・ハッシュタグ生成">📝 キャプション</button>
+              ${cropBtn}
+              <button class="danger" onclick='deleteHistory(${JSON.stringify(it.id)})' title="削除">🗑️</button>
+            </div>
+          `;
+          // hover で動画を自動再生
+          const v = card.querySelector("video");
+          if (v) {
+            card.addEventListener("mouseenter", () => v.play().catch(() => {}));
+            card.addEventListener("mouseleave", () => { v.pause(); v.currentTime = 0; });
+          }
+          list.appendChild(card);
+        }
+      } catch (err) {
+        list.innerHTML = '<p style="color:#c00;">' + escapeHtml(err.message || err) + '</p>';
+      }
+    }
+
+    function useHistoryPrompt(item) {
+      if (item.type === "image") {
+        document.getElementById("imageOutput").value = item.prompt || "";
+        document.querySelector('.tab-btn[data-tab="tab-image"]').click();
+        setStatus("imageStatus", "📝 履歴からプロンプトを復元しました");
+      } else {
+        document.getElementById("videoOutput").value = item.prompt || "";
+        document.querySelector('.tab-btn[data-tab="tab-video"]').click();
+        setStatus("videoStatus", "📝 履歴からプロンプトを復元しました");
+      }
+    }
+
+    async function saveHistoryToPhotos(item) {
+      const fileUrl = SERVER_BASE + "/api/history/" + encodeURIComponent(item.id) + "/file";
+      try {
+        setProgress("historyStatus", "📸 写真アプリに保存中...", "busy");
+        const res = await fetch(fileUrl);
+        if (!res.ok) {
+          setProgress("historyStatus", "❌ ファイル取得失敗", "ng");
+          return;
+        }
+        const blob = await res.blob();
+        const fname = item.id + (item.type === "video" ? ".mp4" : ".png");
+        await saveBlobToPhotos(blob, fname, "historyStatus", null);
+      } catch (e) {
+        setProgress("historyStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    async function callPostprocess(id, action, extraParams = {}, statusLabel = "") {
+      setProgress("historyStatus", `${statusLabel} 中... ffmpeg 実行中`, "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/postprocess", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, action, ...extraParams }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress("historyStatus", "❌ " + (data.error || res.statusText), "ng");
+          if (res.status === 501) alert("ffmpeg が必要です。\nターミナル: brew install ffmpeg");
+          return;
+        }
+        setProgress("historyStatus", `✅ ${statusLabel} 完了 (${data.newId})`, "ok");
+        reloadHistory();
+      } catch (e) {
+        setProgress("historyStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+    function postprocess9_16(id) { return callPostprocess(id, "crop9-16", {}, "📐 9:16 化"); }
+
+    async function openBgmDialog(id) {
+      try {
+        const res = await fetch(SERVER_BASE + "/api/bgm-list");
+        const data = await res.json();
+        const files = data.items || [];
+        if (!files.length) {
+          alert("BGM ファイルがありません。\n\nai_prompt_generator_site/bgm/ ディレクトリに mp3/m4a を置いてください。");
+          return;
+        }
+        const list = files.map((f, i) => `${i + 1}. ${f}`).join("\n");
+        const sel = prompt(`BGM を選んでください（番号入力）:\n\n${list}\n\n番号:`, "1");
+        if (!sel) return;
+        const idx = parseInt(sel) - 1;
+        if (isNaN(idx) || !files[idx]) return;
+        const vol = prompt("BGM 音量 (0.0〜1.0)", "0.4");
+        callPostprocess(id, "add-bgm", { bgmFile: files[idx], bgmVolume: parseFloat(vol) || 0.4 }, "🎵 BGM 付与");
+      } catch (e) { alert("BGM 一覧取得失敗: " + e.message); }
+    }
+
+    function openCaptionDialog(id) {
+      const text = prompt("焼き込むテキスト（200文字まで）:");
+      if (!text) return;
+      const pos = prompt("位置 (top / middle / bottom):", "bottom");
+      const fs = prompt("フォントサイズ", "56");
+      callPostprocess(id, "add-caption", { text, position: pos, fontSize: parseInt(fs) || 56 }, "💬 テロップ");
+    }
+
+    async function openVoiceDialog(id) {
+      try {
+        const res = await fetch(SERVER_BASE + "/api/tts-voices");
+        const data = await res.json();
+        const ja = data.japanese || [];
+        if (!ja.length) {
+          alert("日本語音声が見つかりません（macOS Settings → アクセシビリティ → 読み上げで追加可能）");
+          return;
+        }
+        const list = ja.map((v, i) => `${i + 1}. ${v.name} (${v.lang})`).join("\n");
+        const sel = prompt(`音声を選んでください（番号入力）:\n\n${list}\n\n番号:`, "1");
+        if (!sel) return;
+        const idx = parseInt(sel) - 1;
+        if (isNaN(idx) || !ja[idx]) return;
+        const text = prompt("ナレーションテキスト（500文字まで）:");
+        if (!text) return;
+        callPostprocess(id, "add-voiceover", { voice: ja[idx].name, text, voiceVolume: 0.9 }, "🎙️ ボイスオーバー");
+      } catch (e) { alert("音声一覧取得失敗: " + e.message); }
+    }
+
+    async function generateCaption(historyId) {
+      setProgress("historyStatus", "📝 キャプション生成中...", "busy");
+      try {
+        const res = await fetch(SERVER_BASE + "/api/generate-caption", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ historyId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress("historyStatus", "❌ " + (data.error || res.statusText), "ng");
+          return;
+        }
+        const fullText = `${data.caption}\n\n${(data.hashtags || []).join(" ")}`;
+        // クリップボードにコピー
+        try { await navigator.clipboard.writeText(fullText); } catch (_e) {}
+        setProgress("historyStatus", "✅ キャプション生成完了（クリップボードにコピー済み）", "ok");
+        // モーダル風にダイアログ
+        const dlg = window.prompt("📋 クリップボードにコピー済み（このまま OK で閉じる）:", fullText);
+      } catch (e) {
+        setProgress("historyStatus", "❌ " + (e.message || e), "ng");
+      }
+    }
+
+    async function deleteHistory(id) {
+      if (!confirm("この履歴を削除しますか？")) return;
+      try {
+        const res = await fetch(SERVER_BASE + "/api/history/" + encodeURIComponent(id), { method: "DELETE" });
+        if (!res.ok) {
+          alert("削除失敗: HTTP " + res.status);
+          return;
+        }
+        reloadHistory();
+      } catch (e) {
+        alert("エラー: " + (e.message || e));
+      }
+    }
+
+    // 履歴タブ表示時に自動ロード
+    document.addEventListener("DOMContentLoaded", () => {
+      const histBtn = document.querySelector('.tab-btn[data-tab="tab-history"]');
+      if (histBtn) histBtn.addEventListener("click", () => reloadHistory());
+    });
+
+    /* =====================================================
+       🎲 おまかせ — 指定の <select> 群をランダム選択
+       ===================================================== */
+    function randomizeSelects(ids, opts = {}) {
+      const skipFirst = opts.skipFirstOption !== false; // 通常 1 個目（"指定なし"等）を除外
+      for (const id of ids) {
+        const sel = document.getElementById(id);
+        if (!sel) continue;
+        const opts2 = sel.querySelectorAll("option");
+        if (!opts2.length) continue;
+        const start = skipFirst && opts2.length > 1 ? 1 : 0;
+        const pool = [];
+        for (let i = start; i < opts2.length; i++) {
+          if (opts2[i].disabled) continue;
+          pool.push(i);
+        }
+        if (!pool.length) continue;
+        sel.selectedIndex = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+
+    function randomizeImageForm() {
+      // 服装基本＋詳細はどちらかだけ採用してダブり回避
+      const basicIds = [
+        "imgSituation","imgPose","imgMotion","imgExpression",
+        "imgClothing","imgCamera","imgDistance","imgLighting",
+        "imgStyle","imgRatio","imgFocus","imgUseType"
+      ];
+      randomizeSelects(basicIds, { skipFirstOption: false });
+      // 詳細プルダウンは 50% 確率で「指定なし」、50% でランダムから 1 つ
+      const womanSel = document.getElementById("imgWomanOutfit");
+      if (womanSel) {
+        if (Math.random() < 0.5) {
+          womanSel.selectedIndex = 0; // 指定なし
+        } else {
+          const opts = womanSel.querySelectorAll("option");
+          const pool = [];
+          for (let i = 1; i < opts.length; i++) if (!opts[i].disabled) pool.push(i);
+          if (pool.length) womanSel.selectedIndex = pool[Math.floor(Math.random() * pool.length)];
+          // 詳細を採用したら imgClothing は「→ 詳細プルダウンに従う」を選ぶ
+          const cl = document.getElementById("imgClothing");
+          if (cl) {
+            for (let i = 0; i < cl.options.length; i++) {
+              if (/詳細プルダウンに従う/.test(cl.options[i].value)) { cl.selectedIndex = i; break; }
+            }
+          }
+        }
+      }
+      setStatus("imageStatus", "🎲 おまかせで条件をランダムにしました。プロンプト生成を押してください");
+    }
+
+    /* 🎰 5連続バリエーション生成 - 同じ参考画像で異なる条件 N 通り */
+    async function batchVariationImage(count = 5) {
+      const refFile = document.getElementById("imageRefUpload").files[0];
+      if (!refFile) {
+        if (!confirm("参考画像が未アップロードです。参考画像なしでも続けますか？")) return;
+      }
+      if (!confirm(`異なる条件で ${count} 連続生成します（${count * 2}〜${count * 3}分）。続行しますか？`)) return;
+      for (let i = 1; i <= count; i++) {
+        randomizeImageForm();
+        generateImagePrompt();
+        await new Promise(r => setTimeout(r, 300));
+        setStatus("imageStatus", `🎰 バリエーション ${i}/${count} 生成中…`);
+        await runImageGeneration();
+        // 連続生成の合間に短い待機
+        if (i < count) await new Promise(r => setTimeout(r, 5000));
+      }
+      setStatus("imageStatus", `🎰 ${count} 通りの生成完了。📚 履歴タブで確認できます。`);
+    }
+
+    function randomizeVideoForm() {
+      const ids = [
+        "videoAction","videoExpression","videoHair","videoCloth",
+        "videoCamera","videoMood","videoLength","videoSpeed",
+        "videoRealism","videoLook","videoShake","videoUseType"
+      ];
+      randomizeSelects(ids, { skipFirstOption: false });
+      setStatus("videoStatus", "🎲 おまかせで条件をランダムにしました。プロンプト生成を押してください");
+    }
+
+    function resetImageForm() {
+      document.getElementById("imageRefUpload").value = "";
+      document.getElementById("imageRefPreview").src = "";
+      document.getElementById("imageRefPreviewBox").style.display = "none";
+      document.getElementById("imgExtra").value = "";
+      document.getElementById("imgWomanOutfit").selectedIndex = 0;
+      document.getElementById("imageOutput").value = "";
+      setStatus("imageStatus", "画像生成タブをリセットしました");
+    }
+
+    function resetVideoForm() {
+      document.getElementById("videoRefUpload").value = "";
+      document.getElementById("videoRefPreview").src = "";
+      document.getElementById("videoRefPreviewBox").style.display = "none";
+      document.getElementById("videoExtra").value = "";
+      document.getElementById("videoOutput").value = "";
+      setStatus("videoStatus", "動画化タブをリセットしました");
+    }
+
+    /* =====================================================
+       APIキー管理（localStorage）
+       ===================================================== */
+    const KEY_OPENAI = "promptmaker.openaiKey";
+    const KEY_XAI = "promptmaker.xaiKey";
+
+    function loadKeys() {
+      const o = localStorage.getItem(KEY_OPENAI) || "";
+      const x = localStorage.getItem(KEY_XAI) || "";
+      document.getElementById("openaiKeyInput").value = o;
+      document.getElementById("xaiKeyInput").value = x;
+      updateKeyStatus();
+    }
+
+    function saveKeys() {
+      const o = document.getElementById("openaiKeyInput").value.trim();
+      const x = document.getElementById("xaiKeyInput").value.trim();
+      if (o) localStorage.setItem(KEY_OPENAI, o); else localStorage.removeItem(KEY_OPENAI);
+      if (x) localStorage.setItem(KEY_XAI, x); else localStorage.removeItem(KEY_XAI);
+      updateKeyStatus();
+      flashKeyStatus("✅ 保存しました", "ok");
+    }
+
+    function clearKeys() {
+      if (!confirm("保存中のAPIキーを削除しますか？")) return;
+      localStorage.removeItem(KEY_OPENAI);
+      localStorage.removeItem(KEY_XAI);
+      document.getElementById("openaiKeyInput").value = "";
+      document.getElementById("xaiKeyInput").value = "";
+      updateKeyStatus();
+      flashKeyStatus("削除しました", "ng");
+    }
+
+    function updateKeyStatus() {
+      const o = !!localStorage.getItem(KEY_OPENAI);
+      const x = !!localStorage.getItem(KEY_XAI);
+      const el = document.getElementById("keyStatus");
+      const parts = [];
+      parts.push(o ? "OpenAI ✅" : "OpenAI ⚠️未保存");
+      parts.push(x ? "xAI ✅" : "xAI ⚠️未保存");
+      el.textContent = parts.join("  /  ");
+      el.className = "key-status " + (o || x ? "ok" : "ng");
+    }
+
+    function flashKeyStatus(text, kind) {
+      const el = document.getElementById("keyStatus");
+      const prev = el.textContent;
+      const prevClass = el.className;
+      el.textContent = text;
+      el.className = "key-status " + (kind || "");
+      setTimeout(() => { el.textContent = prev; el.className = prevClass; updateKeyStatus(); }, 1800);
+    }
+
+    function getOpenAIKey() { return localStorage.getItem(KEY_OPENAI) || ""; }
+    function getXAIKey() { return localStorage.getItem(KEY_XAI) || ""; }
+
+    /* show/hide toggle */
+    document.addEventListener("DOMContentLoaded", () => {
+      loadKeys();
+      const toggle = document.getElementById("showKeyToggle");
+      toggle.addEventListener("change", () => {
+        const t = toggle.checked ? "text" : "password";
+        document.getElementById("openaiKeyInput").type = t;
+        document.getElementById("xaiKeyInput").type = t;
+      });
+    });
+
+    /* =====================================================
+       共通ユーティリティ
+       ===================================================== */
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = (e) => resolve(e.target.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function setProgress(id, text, kind) {
+      const el = document.getElementById(id);
+      el.textContent = text || "";
+      el.className = "progress-text" + (kind ? " " + kind : "");
+    }
+
+    /* =====================================================
+       ChatGPT 自動化（サーバ経由）で画像生成
+       ===================================================== */
+    const SERVER_BASE = "http://localhost:3001";
+    let lastGeneratedBlob = null;
+    let lastVideoBlob = null;
+
+    /* 設定: 自動写真.app 保存 (localStorage 永続化) */
+    function getBoolPref(key, defaultVal) {
+      const v = localStorage.getItem(key);
+      if (v === null) return defaultVal;
+      return v === "true";
+    }
+    function saveBoolPref(key, val) {
+      localStorage.setItem(key, val ? "true" : "false");
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      const v = document.getElementById("videoAutoSaveToPhotos");
+      if (v) v.checked = getBoolPref("autoSaveVideoToPhotos", true);  // 動画はデフォルト ON
+      const i = document.getElementById("imageAutoSaveToPhotos");
+      if (i) i.checked = getBoolPref("autoSaveImageToPhotos", false); // 画像はデフォルト OFF
+    });
+
+    async function saveBlobToPhotos(blob, filename, progressId, btnId) {
+      if (!blob) return;
+      setProgress(progressId, "📸 写真アプリに保存中...", "busy");
+      const btn = btnId ? document.getElementById(btnId) : null;
+      if (btn) btn.disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append("media", blob, filename);
+        const res = await fetch(SERVER_BASE + "/api/save-to-photos", { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setProgress(progressId, "❌ 写真アプリ保存失敗: " + (data.error || res.statusText), "ng");
+        } else {
+          setProgress(progressId, "✅ 写真アプリに保存しました", "ok");
+        }
+      } catch (err) {
+        setProgress(progressId, "❌ 通信エラー: " + (err && err.message ? err.message : err), "ng");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function saveImageToPhotos() {
+      if (!lastGeneratedBlob) return;
+      saveBlobToPhotos(lastGeneratedBlob, "image-" + Date.now() + ".png", "imgApiProgress", "imgSaveToPhotosBtn");
+    }
+
+    function saveVideoToPhotos() {
+      if (!lastVideoBlob) return;
+      saveBlobToPhotos(lastVideoBlob, "video-" + Date.now() + ".mp4", "videoApiProgress", "videoSaveToPhotosBtn");
+    }
+
+    async function openChatgptSetup() {
+      const el = document.getElementById("chatgptSetupStatus");
+      el.textContent = "サーバに接続中...";
+      el.className = "key-status busy";
+      try {
+        const res = await fetch(SERVER_BASE + "/api/chatgpt-setup", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.textContent = "❌ " + (data.error || res.statusText);
+          el.className = "key-status ng";
+          return;
+        }
+        el.textContent = "✅ 専用ブラウザを開きました。chatgpt.com にログインしてください";
+        el.className = "key-status ok";
+      } catch (err) {
+        el.textContent = "❌ サーバ未起動（ai_prompt_generator_site で `npm start` してください）";
+        el.className = "key-status ng";
+      }
+    }
+
+    async function runImageGeneration() {
+      const prompt = document.getElementById("imageOutput").value.trim();
+      if (!prompt) {
+        setProgress("imgApiProgress", "先に「ChatGPT用プロンプト生成」でプロンプトを作ってください。", "ng");
+        return;
+      }
+      const refFile = document.getElementById("imageRefUpload").files[0];
+
+      setProgress("imgApiProgress", "ChatGPT で生成中...（1〜3分）専用ブラウザは閉じないで", "busy");
+      document.getElementById("sendToVideoBtn").disabled = true;
+      document.getElementById("imgDownloadLink").classList.add("disabled");
+      document.getElementById("imgSaveToPhotosBtn").disabled = true;
+      document.getElementById("imgApiResult").removeAttribute("src");
+      lastGeneratedBlob = null;
+
+      try {
+        const form = new FormData();
+        form.append("prompt", prompt);
+        if (refFile) form.append("image", refFile);
+        // 自動保存: クライアントの明示意図をサーバに送る (env 設定より優先)
+        const autoSave = document.getElementById("imageAutoSaveToPhotos");
+        form.append("autoSavePhotos", autoSave && autoSave.checked ? "true" : "false");
+        const res = await fetch(SERVER_BASE + "/api/chatgpt-generate", { method: "POST", body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data && data.code === "GUARDRAIL") {
+            // ChatGPT 側のセンシティブフィルタ拒否。本ツールの不具合ではないことを明示。
+            const msg = data.error || "ChatGPT のセンシティブフィルタで生成が拒否されました。";
+            setProgress("imgApiProgress", msg, "ng");
+            // テキストの折り返しを有効化（複数行のメッセージ表示）
+            const el = document.getElementById("imgApiProgress");
+            if (el) el.style.whiteSpace = "pre-wrap";
+            // 強いアラートで前面通知
+            alert("⚠️ ChatGPT 側で生成が拒否されました\n\n本ツールの不具合ではなく、ChatGPT 側のセンシティブフィルタによる拒否です。\nプロンプトの表現を変えるか、しばらく時間を置いて再生成してください。\n\n--- ChatGPT のメッセージ ---\n" + (msg.match(/「([^」]*)」/) ? RegExp.$1 : msg));
+            return;
+          }
+          setProgress("imgApiProgress", "エラー: " + (data.error || res.statusText), "ng");
+          return;
+        }
+        const dataUrl = data.dataUrl;
+        if (!dataUrl) {
+          setProgress("imgApiProgress", "画像データが返りませんでした。", "ng");
+          return;
+        }
+        document.getElementById("imgApiResult").src = dataUrl;
+        const bin = atob(dataUrl.split(",")[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        lastGeneratedBlob = new Blob([arr], { type: "image/png" });
+        const dl = document.getElementById("imgDownloadLink");
+        dl.href = URL.createObjectURL(lastGeneratedBlob);
+        dl.download = "generated-" + Date.now() + ".png";
+        dl.classList.remove("disabled");
+        document.getElementById("sendToVideoBtn").disabled = false;
+        document.getElementById("imgSaveToPhotosBtn").disabled = false;
+        let okMsg = "✅ 生成完了。";
+        if (data.autoSavedToPhotos) okMsg += " 📸 写真.app に保存済み";
+        else if (data.autoSaveError) okMsg += ` ⚠️ 写真.app 保存失敗: ${data.autoSaveError}（オートメーション許可必要）`;
+        setProgress("imgApiProgress", okMsg, data.autoSaveError ? "ng" : "ok");
+
+        // 🔗 連携モード: 画像生成成功 → 動画タブに送って自動で動画化
+        if (document.getElementById("chainToVideo") && document.getElementById("chainToVideo").checked) {
+          setProgress("imgApiProgress", "✅ 画像完了 → 動画化を自動開始します", "ok");
+          setTimeout(() => {
+            sendImageToVideoTab();
+            const vp = document.getElementById("videoOutput").value.trim();
+            if (!vp) generateVideoPrompt();
+            setTimeout(() => runVideoGeneration(), 600);
+          }, 800);
+        }
+      } catch (err) {
+        setProgress("imgApiProgress",
+          "通信エラー: " + (err && err.message ? err.message : err) +
+          "（ai_prompt_generator_site で `npm start` していますか？）", "ng");
+      }
+    }
+
+    function sendImageToVideoTab() {
+      if (!lastGeneratedBlob) return;
+      const file = new File([lastGeneratedBlob], "from-image-tab-" + Date.now() + ".png", { type: "image/png" });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      const input = document.getElementById("videoRefUpload");
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector('.tab-btn[data-tab="tab-video"]').classList.add("active");
+      document.getElementById("tab-video").classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =====================================================
+       Grok 自動化（サーバ経由）で動画生成
+       ===================================================== */
+    async function openGrokSetup() {
+      const el = document.getElementById("grokSetupStatus");
+      el.textContent = "サーバに接続中...";
+      el.className = "key-status busy";
+      try {
+        const res = await fetch(SERVER_BASE + "/api/grok-setup", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          el.textContent = "❌ " + (data.error || res.statusText);
+          el.className = "key-status ng";
+          return;
+        }
+        el.textContent = "✅ 専用ブラウザを開きました。grok.com にログインしてください";
+        el.className = "key-status ok";
+      } catch (err) {
+        el.textContent = "❌ サーバ未起動（ai_prompt_generator_site で `npm start` してください）";
+        el.className = "key-status ng";
+      }
+    }
+
+    async function runVideoGeneration() {
+      const refFile = document.getElementById("videoRefUpload").files[0];
+      if (!refFile) {
+        setProgress("videoApiProgress", "①で完成画像をアップロードしてください。", "ng");
+        return;
+      }
+      const prompt = document.getElementById("videoOutput").value.trim();
+      if (!prompt) {
+        setProgress("videoApiProgress", "先に「Grok用プロンプト生成」でプロンプトを作ってください。", "ng");
+        return;
+      }
+
+      setProgress("videoApiProgress", "Grok で生成中...（2〜6分）専用ブラウザは閉じないで", "busy");
+      const dl = document.getElementById("videoDownloadLink");
+      dl.classList.add("disabled");
+      dl.removeAttribute("href");
+      document.getElementById("videoSaveToPhotosBtn").disabled = true;
+      document.getElementById("videoApiResult").removeAttribute("src");
+      lastVideoBlob = null;
+
+      try {
+        const form = new FormData();
+        form.append("image", refFile);
+        form.append("prompt", prompt);
+        // 自動保存: クライアントの明示意図をサーバに送る (env 設定より優先)
+        const autoSave = document.getElementById("videoAutoSaveToPhotos");
+        form.append("autoSavePhotos", autoSave && autoSave.checked ? "true" : "false");
+        const res = await fetch(SERVER_BASE + "/api/grok-generate-video", { method: "POST", body: form });
+        if (!res.ok) {
+          let msg = res.statusText;
+          try {
+            const j = await res.json();
+            if (j && j.error) msg = j.error;
+          } catch (_e) {}
+          setProgress("videoApiProgress", "エラー: " + msg, "ng");
+          return;
+        }
+        const blob = await res.blob();
+        lastVideoBlob = blob;
+        const objectUrl = URL.createObjectURL(blob);
+        document.getElementById("videoApiResult").src = objectUrl;
+        dl.href = objectUrl;
+        dl.download = "grok-video-" + Date.now() + ".mp4";
+        dl.classList.remove("disabled");
+        document.getElementById("videoSaveToPhotosBtn").disabled = false;
+        const autoSavedFlag = res.headers.get("x-auto-saved-to-photos") === "true";
+        const autoSaveErrRaw = res.headers.get("x-auto-save-error");
+        const autoSaveErr = autoSaveErrRaw ? decodeURIComponent(autoSaveErrRaw) : null;
+        let okMsg = "✅ 動画生成完了。";
+        if (autoSavedFlag) okMsg += " 📸 写真.app に保存済み";
+        else if (autoSaveErr) okMsg += ` ⚠️ 写真.app 保存失敗: ${autoSaveErr}（オートメーション許可必要）`;
+        setProgress("videoApiProgress", okMsg, autoSaveErr ? "ng" : "ok");
+      } catch (err) {
+        setProgress("videoApiProgress",
+          "通信エラー: " + (err && err.message ? err.message : err) +
+          "（ai_prompt_generator_site で `npm start` していますか？）", "ng");
+      }
+    }
+  </script>
+</body>
+</html>
